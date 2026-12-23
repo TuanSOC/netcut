@@ -13,6 +13,7 @@ export function Sidebar() {
   const page = useApp((s) => s.page);
   const go = useApp((s) => s.go);
   const unread = useApp((s) => s.alerts.filter((a) => !a.acknowledged && a.severity !== "INFO").length);
+  const activeCuts = useApp((s) => s.cuts.length);
   const on = useApp((s) => s.settings?.monitoringEnabled ?? false);
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar">
@@ -27,6 +28,7 @@ export function Sidebar() {
                 p === page && "bg-accent font-medium text-foreground")}
             >
               <Icon className="size-4" />{t(`nav.${p}`)}
+              {p === "access" && activeCuts > 0 && <span className="ml-auto rounded bg-destructive px-1.5 text-xs font-semibold text-destructive-foreground tabular-nums">{activeCuts}</span>}
               {p === "alerts" && unread > 0 && <span className="ml-auto rounded bg-warn px-1.5 text-xs font-semibold text-background tabular-nums">{unread}</span>}
             </button>
           );

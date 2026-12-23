@@ -3,6 +3,7 @@
 
 pub mod alerts;
 pub mod arp;
+pub mod arp_frame;
 pub mod discovery;
 pub mod dns;
 pub mod icmp;
@@ -10,6 +11,8 @@ pub mod identify;
 pub mod interface;
 pub mod monitoring;
 pub mod names;
+pub mod nmap;
+pub mod npcap;
 pub mod ports;
 pub mod traffic;
 mod win;

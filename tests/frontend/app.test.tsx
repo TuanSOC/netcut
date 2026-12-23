@@ -22,6 +22,8 @@ beforeEach(() => {
   ipc.replies = {
     get_settings: settings, list_interfaces: { interfaces: [wifi], activeId: "wifi" }, list_devices: [], list_alerts: [],
     list_scans: [], scan_progress: null, live_traffic: [], app_info: { version: "0", dataDir: "C:\\data" }, start_scan: "s1", list_routers: [], list_access: [], list_audit: [], device_latency: [], device_history: [],
+    cut_status: { installed: true, version: "Npcap 1.80", elevated: true }, list_cuts: [],
+    nmap_status: { installed: true, version: "Nmap version 7.99", path: "C:\\Program Files (x86)\\Nmap\\nmap.exe" },
   };
   ipc.invoke.mockImplementation(async (cmd: string) => {
     const r = ipc.replies[cmd];

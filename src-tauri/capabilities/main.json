@@ -33,6 +33,13 @@
     "allow-list-access",
     "allow-set-access",
     "allow-list-audit",
-    "allow-undo-access"
+    "allow-undo-access",
+    "allow-cut-status",
+    "allow-list-cuts",
+    "allow-cut-devices",
+    "allow-restore-devices",
+    "allow-restore-all-cuts",
+    "allow-nmap-status",
+    "allow-nmap-scan-device"
   ]
 }

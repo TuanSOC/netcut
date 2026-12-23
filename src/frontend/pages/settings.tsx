@@ -26,6 +26,8 @@ const pick = (s: Settings) => Object.fromEntries(KEYS.map((k) => [k, String(s[k]
 export default function SettingsPage() {
   const { t } = useT();
   const settings = useApp((s) => s.settings);
+  const pcap = useApp((s) => s.pcap);
+  const nmap = useApp((s) => s.nmap);
   const save = useApp((s) => s.saveSettings);
   const { busy, run } = useAction();
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -90,7 +92,23 @@ export default function SettingsPage() {
           <Button type="button" variant="outline" disabled={busy} onClick={() => run(async () => { const path = await api.exportData("backup"); if (path) toast.success(t("dev.exported", { path })); })}>{t("set.backup")}</Button>
         </div>
       </Panel>
-      <Panel title={t("set.about")}><p className="p-4 text-muted-foreground">{t("set.aboutText")}{info && ` LAN Manager Pro ${info.version}.`}</p></Panel>
+      <Panel title={t("set.about")}>
+        <div className="space-y-2 p-4 text-muted-foreground">
+          <p>{t("set.aboutText")}{info && ` LAN Manager Pro ${info.version}.`}</p>
+          {(pcap || nmap) && (
+            <p className="text-xs">
+              {pcap && (
+                <>
+                  {t("cut.npcap")}: {pcap.installed ? t("cut.installed", { version: pcap.version || "Npcap" }) : t("cut.missing")} ·{" "}
+                  {t("cut.admin")}: {pcap.elevated ? t("cut.elevated") : t("cut.notElevated")}
+                </>
+              )}
+              {pcap && nmap && " · "}
+              {nmap && <>Nmap: {nmap.installed ? (nmap.version || t("cut.ready")) : t("cut.missing")}</>}
+            </p>
+          )}
+        </div>
+      </Panel>
       <Button type="submit" disabled={busy || !dirty || !KEYS.every(valid)}>{t("common.save")}</Button>
     </form>
   );

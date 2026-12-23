@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { api, on, toAppError } from "@/services/api";
 import type {
-  Access, Alert, AppError, RouterInfo, Device, NetworkInterface, ScanProgress, ScanSession, Settings, TrafficSample,
+  Access, Alert, AppError, CutInfo, NmapProfile, NmapResult, NmapStatus, PcapStatus, RouterInfo, Device, NetworkInterface, ScanProgress, ScanSession, Settings, TrafficSample,
 } from "@/types";
 
 export const PAGES = ["overview", "devices", "scanner", "topology", "access", "traffic", "alerts", "history", "settings"] as const;
@@ -11,7 +11,7 @@ const LIVE_POINTS = 150;
 
 interface AppState {
   page: Page;
-  accessTab: "policies" | "audit" | "router";
+  accessTab: "policies" | "cut" | "audit" | "router";
   ready: boolean;
   error: AppError | null;
   settings: Settings | null;
@@ -21,12 +21,17 @@ interface AppState {
   alerts: Alert[];
   routers: RouterInfo[];
   access: Access[];
+  pcap: PcapStatus | null;
+  cuts: CutInfo[];
+  nmap: NmapStatus | null;
+  nmapResults: Record<number, NmapResult>;
+  nmapScanning: Record<number, boolean>;
   scans: ScanSession[];
   scan: ScanProgress | null;
   traffic: Record<string, TrafficSample[]>;
   selectedDevice: number | null;
   go(page: Page): void;
-  setAccessTab(tab: "policies" | "audit" | "router"): void;
+  setAccessTab(tab: "policies" | "cut" | "audit" | "router"): void;
   openRouterConnect(): void;
   select(id: number | null): void;
   load(): Promise<void>;
@@ -34,6 +39,8 @@ interface AppState {
   refreshInterfaces(): Promise<void>;
   refreshAlerts(): Promise<void>;
   refreshAccess(): Promise<void>;
+  refreshCuts(): Promise<void>;
+  runNmapScan(id: number, profile?: NmapProfile): Promise<NmapResult>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
   startScan(cidr?: string): Promise<void>;
 }
@@ -50,6 +57,11 @@ export const useApp = create<AppState>((set, get) => ({
   alerts: [],
   routers: [],
   access: [],
+  pcap: null,
+  cuts: [],
+  nmap: null,
+  nmapResults: {},
+  nmapScanning: {},
   scans: [],
   scan: null,
   traffic: {},
@@ -65,12 +77,12 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       // Settings first, so that even an error screen uses the right language.
       set({ settings: await api.getSettings() });
-      const [list, devices, alerts, scans, scan, routers, access] = await Promise.all([
+      const [list, devices, alerts, scans, scan, routers, access, pcap, cuts, nmap] = await Promise.all([
         api.listInterfaces(), api.listDevices(), api.listAlerts(), api.listScans(), api.scanProgress(),
-        api.listRouters(), api.listAccess(),
+        api.listRouters(), api.listAccess(), api.cutStatus(), api.listCuts(), api.nmapStatus(),
       ]);
       const traffic = list.activeId ? { [list.activeId]: await api.liveTraffic(list.activeId) } : {};
-      set({ ...list, devices, alerts, scans, scan, routers, access, traffic, ready: true });
+      set({ ...list, devices, alerts, scans, scan, routers, access, pcap: pcap ?? null, cuts: cuts ?? [], nmap: nmap ?? null, traffic, ready: true });
     } catch (e) {
       set({ error: toAppError(e) });
     }
@@ -80,6 +92,17 @@ export const useApp = create<AppState>((set, get) => ({
   async refreshAccess() {
     const [routers, access] = await Promise.all([api.listRouters(), api.listAccess()]);
     set({ routers, access });
+  },
+  async refreshCuts() { set({ cuts: await api.listCuts() }); },
+  async runNmapScan(id, profile = "quick") {
+    set((s) => ({ nmapScanning: { ...s.nmapScanning, [id]: true } }));
+    try {
+      const result = await api.nmapScanDevice(id, profile);
+      set((s) => ({ nmapResults: { ...s.nmapResults, [id]: result } }));
+      return result;
+    } finally {
+      set((s) => ({ nmapScanning: { ...s.nmapScanning, [id]: false } }));
+    }
   },
   async refreshAlerts() { set({ alerts: await api.listAlerts() }); },
 
@@ -113,6 +136,7 @@ export function subscribe(h: EventHandlers): () => void {
     on("devices:changed", () => quiet(get().refreshDevices())),
     on("interfaces:changed", () => quiet(get().refreshInterfaces())),
     on("access:changed", () => quiet(get().refreshAccess())),
+    on("cuts:changed", () => quiet(get().refreshCuts())),
     on("alert:new", (a) => {
       set((st) => ({ alerts: [a, ...st.alerts.filter((x) => x.id !== a.id)].slice(0, 500) }));
       h.onAlert(a);

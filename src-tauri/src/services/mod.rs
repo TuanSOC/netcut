@@ -1,6 +1,7 @@
 //! Application logic: ties the network layer to the database and publishes events.
 
 pub mod access;
+pub mod cut;
 pub mod export;
 pub mod inventory;
 pub mod monitor;
@@ -35,6 +36,7 @@ pub enum AppEvent {
     AlertRaised(Alert),
     InterfacesChanged,
     AccessChanged,
+    CutsChanged,
     Traffic(Vec<TrafficSample>),
 }
 
@@ -52,6 +54,10 @@ pub struct Core {
     /// Wakes access enforcement when a policy changes.
     pub access_wake: Notify,
     pub(crate) access_lock: tokio::sync::Mutex<()>,
+    /// Wakes the ARP cut loop when active cuts change.
+    pub cut_wake: Notify,
+    pub(crate) cut_lock: tokio::sync::Mutex<()>,
+    pub(crate) active_cuts: Mutex<HashMap<i64, cut::ActiveCut>>,
     settings: RwLock<Settings>,
     pub(crate) scan: Mutex<Option<scanner::ActiveScan>>,
     /// Serialises inventory writes; holds the network of the previous batch.
@@ -71,6 +77,9 @@ impl Core {
             monitor_wake: Notify::new(),
             access_wake: Notify::new(),
             access_lock: Default::default(),
+            cut_wake: Notify::new(),
+            cut_lock: Default::default(),
+            active_cuts: Mutex::default(),
             settings: RwLock::new(settings),
             scan: Mutex::default(),
             last_network: Default::default(),

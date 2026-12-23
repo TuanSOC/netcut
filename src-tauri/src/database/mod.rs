@@ -2,6 +2,7 @@
 
 pub mod access;
 pub mod alerts;
+pub mod cut;
 pub mod devices;
 pub mod misc;
 
@@ -25,7 +26,16 @@ pub async fn open(path: &Path) -> AppResult<SqlitePool> {
         .synchronous(SqliteSynchronous::Normal)
         .busy_timeout(std::time::Duration::from_secs(5));
     let pool = SqlitePoolOptions::new().max_connections(4).connect_with(opts).await?;
-    MIGRATOR.run(&pool).await?;
+    match MIGRATOR.run(&pool).await {
+        Ok(()) => {}
+        Err(sqlx::migrate::MigrateError::VersionMismatch(4)) => {
+            // Migration 4 changed between commits (original cut table vs removed placeholder).
+            // Re-apply idempotently (`CREATE TABLE IF NOT EXISTS cuts`) so existing databases recover.
+            sqlx::query("DELETE FROM _sqlx_migrations WHERE version = 4").execute(&pool).await?;
+            MIGRATOR.run(&pool).await?;
+        }
+        Err(e) => return Err(e.into()),
+    }
     Ok(pool)
 }
 

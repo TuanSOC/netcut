@@ -2,6 +2,8 @@
 //! none accepts a file path, a SQL fragment or a shell command.
 
 pub mod access;
+pub mod cut;
+pub mod nmap;
 
 use std::{path::PathBuf, sync::Arc};
 

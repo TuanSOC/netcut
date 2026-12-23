@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
-use services::{access, monitor, traffic, AppEvent, Core, EventSink};
+use services::{access, cut, monitor, traffic, AppEvent, Core, EventSink};
 
 struct TauriSink(AppHandle);
 
@@ -23,6 +23,7 @@ impl EventSink for TauriSink {
             AppEvent::AlertRaised(a) => self.0.emit("alert:new", a),
             AppEvent::InterfacesChanged => self.0.emit("interfaces:changed", ()),
             AppEvent::AccessChanged => self.0.emit("access:changed", ()),
+            AppEvent::CutsChanged => self.0.emit("cuts:changed", ()),
             AppEvent::Traffic(t) => self.0.emit("traffic:sample", t),
         };
         if let Err(e) = sent {
@@ -51,6 +52,7 @@ pub fn run() {
             let core = tauri::async_runtime::block_on(async {
                 let pool = database::open(&dir.join("lan-manager.db")).await?;
                 let core = Core::new(pool, sink).await?;
+                cut::recover_on_startup(&core).await;
                 Ok::<_, utils::error::AppError>(core)
             })
             .inspect_err(|e| tracing::error!(error = %e, "startup failed"))?;
@@ -59,6 +61,7 @@ pub fn run() {
             tauri::async_runtime::spawn(monitor::watch_interfaces(core.clone()));
             tauri::async_runtime::spawn(monitor::monitor_devices(core.clone()));
             tauri::async_runtime::spawn(access::enforce_loop(core.clone()));
+            tauri::async_runtime::spawn(cut::run_loop(core.clone()));
             tauri::async_runtime::spawn(traffic::sample_loop(core));
             tracing::info!(version = env!("CARGO_PKG_VERSION"), "started");
             Ok(())
@@ -90,6 +93,13 @@ pub fn run() {
             commands::access::set_access,
             commands::access::list_audit,
             commands::access::undo_access,
+            commands::cut::cut_status,
+            commands::cut::list_cuts,
+            commands::cut::cut_devices,
+            commands::cut::restore_devices,
+            commands::cut::restore_all_cuts,
+            commands::nmap::nmap_status,
+            commands::nmap::nmap_scan_device,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start LAN Manager Pro");
@@ -99,6 +109,7 @@ pub fn run() {
             if let Some(core) = handle.try_state::<Arc<Core>>() {
                 core.shutdown.cancel();
                 tauri::async_runtime::block_on(async {
+                    let _ = tokio::time::timeout(std::time::Duration::from_secs(2), cut::restore_all(&core)).await;
                     core.pool.close().await;
                 });
             }

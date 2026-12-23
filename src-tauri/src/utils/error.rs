@@ -34,8 +34,22 @@ pub enum AppError {
     Protected(&'static str),
     #[error("the policy has changed since this action")]
     UndoConflict,
+    #[error("Npcap is not installed")]
+    NpcapMissing,
+    #[error("Npcap needs administrator rights")]
+    NpcapDenied,
+    #[error("Npcap error: {0}")]
+    Npcap(String),
     #[error("the device is not on the active network")]
     NetworkMismatch,
+    #[error("cannot cut on this network: {0}")]
+    CutUnavailable(&'static str),
+    #[error("the device is still cut: restore its connection first")]
+    CutActive,
+    #[error("Nmap is not installed")]
+    NmapMissing,
+    #[error("Nmap error: {0}")]
+    Nmap(String),
     #[error("not found: {0}")]
     NotFound(String),
     #[error("{api} failed with Windows error {code}")]
@@ -67,7 +81,14 @@ impl AppError {
             Self::PolicyActive => "policy_active",
             Self::Protected(_) => "protected",
             Self::UndoConflict => "undo_conflict",
+            Self::NpcapMissing => "npcap_missing",
+            Self::NpcapDenied => "npcap_denied",
+            Self::Npcap(_) => "npcap",
             Self::NetworkMismatch => "network_mismatch",
+            Self::CutUnavailable(_) => "cut_unavailable",
+            Self::CutActive => "cut_active",
+            Self::NmapMissing => "nmap_missing",
+            Self::Nmap(_) => "nmap",
             Self::NotFound(_) => "not_found",
             Self::Windows { .. } => "windows_api",
             Self::Database(_) | Self::Migration(_) => "database",

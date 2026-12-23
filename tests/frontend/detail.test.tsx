@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+import { DeviceSheet } from "@/components/device-sheet";
 import { Latency } from "@/components/latency";
 import { duration, serviceLabel } from "@/lib/format";
 import { useApp } from "@/stores/app";
-import { settings } from "./fixtures";
+import { device, settings } from "./fixtures";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -42,4 +44,37 @@ it("shows nothing with fewer than two samples", async () => {
   const { container } = render(<Latency deviceId={7} />);
   await waitFor(() => expect(invoke).toHaveBeenCalled());
   expect(container.querySelector("svg")).toBeNull();
+});
+
+it("runs an Nmap scan from DeviceSheet and renders ports, versions and OS", async () => {
+  invoke.mockImplementation(async (cmd: string) => {
+    if (cmd === "nmap_scan_device") {
+      return {
+        deviceId: 1,
+        ip: "192.168.1.5",
+        profile: "quick",
+        hostname: "printer.lan",
+        ports: [{ port: 631, protocol: "tcp", state: "open", service: "ipp", product: "CUPS", version: "2.4", extraInfo: null }],
+        osMatches: [{ name: "Linux 5.15", accuracy: 96 }],
+        elapsedMs: 2400,
+        scannedAt: 1000,
+      };
+    }
+    return [];
+  });
+  useApp.setState({
+    settings: { ...settings, language: "en" },
+    devices: [device()],
+    selectedDevice: 1,
+    nmap: { installed: true, version: "Nmap version 7.99", path: "C:\\Program Files (x86)\\Nmap\\nmap.exe" },
+    nmapResults: {},
+    nmapScanning: {},
+  });
+  render(<DeviceSheet />);
+  await userEvent.click(screen.getByRole("tab", { name: "Ports & Nmap" }));
+  await userEvent.click(screen.getByRole("button", { name: "Quick scan" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("nmap_scan_device", { id: 1, profile: "quick" }));
+  expect(await screen.findByText("631/tcp")).toBeVisible();
+  expect(screen.getByText("CUPS 2.4")).toBeVisible();
+  expect(screen.getByText("Linux 5.15")).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { Ellipsis, Router as RouterIcon, Wifi, WifiOff } from "lucide-react";
+import { Ellipsis, Radar, RotateCcw, Router as RouterIcon, Scissors, Wifi, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,43 +18,56 @@ export const toUpdate = (d: Device): DeviceUpdate => ({
 
 export function DeviceActions({ device: d }: { device: Device }) {
   const { t } = useT();
-  const { select, refreshDevices, openRouterConnect } = useApp.getState();
+  const { select, refreshDevices, openRouterConnect, runNmapScan } = useApp.getState();
   const { busy, run } = useAction();
   const [asking, setAsking] = useState(false);
   const [access, setAccess] = useState(false);
   const [needRouter, setNeedRouter] = useState(false);
   const policy = useApp((s) => s.access.find((a) => a.deviceId === d.id));
+  const cut = useApp((s) => s.cuts.find((c) => c.deviceId === d.id));
   const routers = useApp((s) => s.routers);
   const eligible = !d.isGateway && !d.isLocal && !!d.mac;
   const controllable = canControl(d, routers);
   const isBlocked = !!policy && policy.mode !== "open";
+  const isCut = !!cut;
+  const isDisconnected = controllable ? isBlocked || isCut : isCut;
   const setTrust = (trust: Trust) => run(async () => {
     await api.updateDevice(d.id, { ...toUpdate(d), trust });
     await refreshDevices();
   });
-  const toggleAccess = () => {
-    if (!controllable) {
-      setNeedRouter(true);
+  const toggleCut = () => run(async () => {
+    if (isCut) {
+      await api.restoreDevices([d.id]);
+      toast.success(t("cut.restored"));
+    } else {
+      await api.cutDevices([d.id]);
+      toast.success(t("cut.started"));
+    }
+  });
+  const toggleDisconnect = () => {
+    if (controllable) {
+      void run(async () => {
+        if (isCut) await api.restoreDevices([d.id]);
+        await api.setAccess([d.id], isBlocked ? OPEN : BLOCKED, "");
+        toast(t("acc.sent"));
+      });
       return;
     }
-    void run(async () => {
-      await api.setAccess([d.id], isBlocked ? OPEN : BLOCKED, "");
-      toast(t("acc.sent"));
-    });
+    void toggleCut();
   };
   return (
     <div className="flex items-center gap-1">
       {eligible && (
         <Button
           size="sm"
-          variant={isBlocked ? "outline" : "destructive"}
+          variant={isDisconnected ? "outline" : "destructive"}
           className="h-7 px-2 text-xs"
           disabled={busy}
-          aria-label={`${t(isBlocked ? "acc.reconnect" : "acc.disconnect")}: ${d.ip}`}
-          onClick={toggleAccess}
+          aria-label={`${t(isDisconnected ? "acc.reconnect" : "acc.disconnect")}: ${d.ip}`}
+          onClick={toggleDisconnect}
         >
-          {isBlocked ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
-          {t(isBlocked ? "acc.reconnect" : "acc.disconnect")}
+          {isDisconnected ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
+          {t(isDisconnected ? "acc.reconnect" : "acc.disconnect")}
         </Button>
       )}
       <DropdownMenu>
@@ -63,6 +76,13 @@ export function DeviceActions({ device: d }: { device: Device }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => select(d.id)}>{t("dev.open")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => {
+            select(d.id);
+            void run(async () => {
+              const r = await runNmapScan(d.id, "quick");
+              toast.success(t("nmap.done", { count: r.ports.length, secs: (r.elapsedMs / 1000).toFixed(1) }));
+            });
+          }}><Radar className="size-3.5" />{t("nmap.quick")}</DropdownMenuItem>
           <DropdownMenuSeparator />
           {d.trust !== "trusted" && <DropdownMenuItem onSelect={() => setTrust("trusted")}>{t("dev.trust")}</DropdownMenuItem>}
           {d.trust !== "flagged" && <DropdownMenuItem onSelect={() => setTrust("flagged")}>{t("dev.flag")}</DropdownMenuItem>}
@@ -70,6 +90,10 @@ export function DeviceActions({ device: d }: { device: Device }) {
           {eligible && (
             <>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => void toggleCut()}>
+                {isCut ? <RotateCcw className="size-3.5" /> : <Scissors className="size-3.5" />}
+                {t(isCut ? "cut.restore" : "cut.cut")}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => (controllable ? setAccess(true) : setNeedRouter(true))}>{t(policy ? "acc.change" : "acc.block")}</DropdownMenuItem>
               {controllable && isBlocked && <DropdownMenuItem onSelect={() => run(() => api.setAccess([d.id], OPEN, ""))}>{t("acc.unblock")}</DropdownMenuItem>}
             </>

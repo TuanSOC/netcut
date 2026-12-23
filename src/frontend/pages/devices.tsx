@@ -1,7 +1,7 @@
 import {
   createColumnHelper, flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type RowSelectionState, type SortingState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, Download, MonitorSmartphone, Router as RouterIcon, SearchX, ShieldCheck, ShieldX } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, MonitorSmartphone, RotateCcw, Router as RouterIcon, Scissors, SearchX, ShieldCheck, ShieldX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CATEGORY_ICON, Empty, Mono, Panel, StatusDot } from "@/components/common";
@@ -38,11 +38,18 @@ export function filterDevices(devices: Device[], f: Filters): Device[] {
 const col = createColumnHelper<Device>();
 
 function AccessCell({ id }: { id: number }) {
+  const { t } = useT();
   const access = useApp((s) => s.access.find((a) => a.deviceId === id));
-  return access ? <AccessState access={access} /> : null;
+  const cut = useApp((s) => s.cuts.find((c) => c.deviceId === id));
+  return (
+    <>
+      {cut && <Badge variant="destructive">{t("cut.active")}</Badge>}
+      {access && <AccessState access={access} />}
+    </>
+  );
 }
 
-function columns(t: T, lang: "vi" | "en") {
+function columns(t: T, lang: "vi" | "en", onOpen: (id: number) => void) {
   return [
     col.display({
       id: "select",
@@ -54,9 +61,12 @@ function columns(t: T, lang: "vi" | "en") {
       id: "name", header: t("dev.name"),
       cell: ({ row: { original: d } }) => (
         <span className="flex items-center gap-2 whitespace-nowrap">
-          <span className={deviceName(d) ? "font-medium" : "text-muted-foreground"}>{deviceName(d) ?? t("dev.unnamed")}</span>
+          <button type="button" className={`text-left hover:underline ${deviceName(d) ? "font-medium" : "text-muted-foreground"}`} onClick={() => onOpen(d.id)}>
+            {deviceName(d) ?? t("dev.unnamed")}
+          </button>
           {d.isGateway && <Badge variant="secondary">{t("dev.gateway")}</Badge>}
           {d.isLocal && <Badge variant="secondary">{t("dev.this")}</Badge>}
+          {d.openPorts.length > 0 && <Badge variant="outline" className="tabular-nums">{t("nmap.portsCount", { count: d.openPorts.length })}</Badge>}
           {d.trust === "trusted" && <ShieldCheck className="size-4 shrink-0 text-online" aria-label={t("trust.trusted")} />}
           {d.trust === "flagged" && <ShieldX className="size-4 shrink-0 text-critical" aria-label={t("trust.flagged")} />}
           <AccessCell id={d.id} />
@@ -91,13 +101,17 @@ export default function Devices() {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [sorting, setSorting] = useState<SortingState>([{ id: "ip", desc: false }]);
   const routers = useApp((s) => s.routers);
+  const cuts = useApp((s) => s.cuts);
+  const pcap = useApp((s) => s.pcap);
+  const canCut = !!pcap?.installed && !!pcap?.elevated;
+  const selectable = (d: Device) => !d.isGateway && !d.isLocal && !!d.mac;
   const [selected, setSelected] = useState<RowSelectionState>({});
   const [blocking, setBlocking] = useState<Device[]>([]);
   const data = useMemo(() => filterDevices(devices, filters), [devices, filters]);
-  const cols = useMemo(() => columns(t, lang), [t, lang]);
+  const cols = useMemo(() => columns(t, lang, select), [t, lang, select]);
   const table = useReactTable({
-    data, columns: cols, state: { sorting, rowSelection: selected, columnVisibility: { select: routers.length > 0 } }, onSortingChange: setSorting,
-    onRowSelectionChange: setSelected, enableRowSelection: (r) => canControl(r.original, routers), getRowId: (d) => String(d.id),
+    data, columns: cols, state: { sorting, rowSelection: selected }, onSortingChange: setSorting,
+    onRowSelectionChange: setSelected, enableRowSelection: (r) => selectable(r.original), getRowId: (d) => String(d.id),
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(),
     autoResetPageIndex: false, initialState: { pagination: { pageSize: 50 } },
   });
@@ -117,7 +131,8 @@ export default function Devices() {
     return <Panel><div className="p-4 empty:hidden"><ScanStatus /></div><Empty icon={MonitorSmartphone} title={t("dev.empty")} hint={t("dev.emptyHint")} action={<ScanButton />} /></Panel>;
   }
   // Only what the filters still show: hidden rows must not be blocked by surprise.
-  const chosen = data.filter((d) => selected[d.id] && canControl(d, routers));
+  const chosen = data.filter((d) => selected[d.id] && selectable(d));
+  const chosenControllable = chosen.filter((d) => canControl(d, routers));
   const { pageIndex } = table.getState().pagination;
   return (
     <div className="space-y-4">
@@ -137,7 +152,18 @@ export default function Devices() {
         </DropdownMenu>
       </div>
       <ScanStatus />
-      {routers.length === 0 && (
+      {cuts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm">
+          <span className="flex items-center gap-2 font-medium text-destructive">
+            <Scissors className="size-4 shrink-0" />
+            {t("cut.activeCount", { count: cuts.length })}
+          </span>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => run(async () => { await api.restoreAllCuts(); toast.success(t("cut.restored")); })}>
+            <RotateCcw className="size-3.5" />{t("cut.restoreAll")}
+          </Button>
+        </div>
+      )}
+      {routers.length === 0 && !canCut && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2.5 text-sm">
           <span className="flex items-center gap-2 text-muted-foreground">
             <RouterIcon className="size-4 shrink-0" />
@@ -147,10 +173,20 @@ export default function Devices() {
         </div>
       )}
       {chosen.length > 0 && (
-        <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-4 py-2">
           <span className="mr-auto">{t("acc.selected", { count: chosen.length })}</span>
-          <Button size="sm" onClick={() => setBlocking(chosen)}>{t("acc.block")}</Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await run(() => api.setAccess(chosen.map((d) => d.id), OPEN, ""))) setSelected({}); }}>{t("acc.unblock")}</Button>
+          <Button size="sm" variant="destructive" disabled={busy} onClick={async () => { if (await run(async () => { await api.cutDevices(chosen.map((d) => d.id)); toast.success(t("cut.started")); })) setSelected({}); }}>
+            <Scissors className="size-3.5" />{t("cut.cut")}
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await run(async () => { await api.restoreDevices(chosen.map((d) => d.id)); toast.success(t("cut.restored")); })) setSelected({}); }}>
+            <RotateCcw className="size-3.5" />{t("cut.restore")}
+          </Button>
+          {chosenControllable.length > 0 && (
+            <>
+              <Button size="sm" onClick={() => setBlocking(chosenControllable)}>{t("acc.block")}</Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await run(() => api.setAccess(chosenControllable.map((d) => d.id), OPEN, ""))) setSelected({}); }}>{t("acc.unblock")}</Button>
+            </>
+          )}
           <Button size="sm" variant="ghost" onClick={() => setSelected({})}>{t("acc.clearSelection")}</Button>
         </div>
       )}

@@ -18,7 +18,7 @@ const t: T = (k, p) => translate("en", k, p);
 
 beforeEach(() => {
   invoke.mockImplementation(async (c: string) => (c === "probe_router" ? { baseUrl: "https://192.168.1.1", certSha256: "ABCD" } : []));
-  useApp.setState({ settings: { ...settings, language: "en" }, interfaces: [wifi], activeId: "wifi", routers: [router], access: [], devices: [], page: "devices", accessTab: "policies" });
+  useApp.setState({ settings: { ...settings, language: "en" }, interfaces: [wifi], activeId: "wifi", routers: [router], access: [], pcap: { installed: true, version: "Npcap 1.80", elevated: true }, cuts: [], devices: [], page: "devices", accessTab: "policies" });
 });
 
 it("never offers to block the gateway, this computer or uncovered networks", () => {
@@ -64,14 +64,18 @@ it("disconnects and reconnects a device directly from the devices table", async 
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("set_access", { ids: [1], reason: "", policy: { mode: "open", until: null, days: 127, startMin: 0, endMin: 0 } }));
 });
 
-it("shows disconnect on rows even without a router and opens router setup", async () => {
-  useApp.setState({ routers: [], devices: [device()] });
-  render(<Devices />);
+it("uses ARP cut directly when disconnecting without a router", async () => {
+  useApp.setState({ routers: [], devices: [device(), device({ id: 3, ip: "192.168.1.1", isGateway: true })] });
+  const { rerender } = render(<Devices />);
+  expect(screen.queryByRole("button", { name: "Disconnect: 192.168.1.1" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Disconnect: 192.168.1.5" }));
-  expect(screen.getByText("No router connected for this network")).toBeVisible();
-  await userEvent.click(screen.getAllByRole("button", { name: "Connect router" }).at(-1)!);
-  expect(useApp.getState().page).toBe("access");
-  expect(useApp.getState().accessTab).toBe("router");
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("cut_devices", { ids: [1] }));
+
+  act(() => useApp.setState({ cuts: [{ deviceId: 1, victimIp: "192.168.1.5", victimMac: "DC:F8:B9:00:00:05", gatewayIp: "192.168.1.1", gatewayMac: "AA:BB:CC:DD:EE:01", startedAt: 1000, actor: "me" }] }));
+  rerender(<Devices />);
+  expect(screen.getByText("Cut (ARP)")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Reconnect: 192.168.1.5" }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith("restore_devices", { ids: [1] }));
 });
 
 it("shows the certificate before asking for a password", async () => {

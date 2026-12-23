@@ -1,4 +1,4 @@
-import { Router as RouterIcon, Wifi, WifiOff } from "lucide-react";
+import { Loader2, Radar, Router as RouterIcon, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AccessDialog, AccessState, BLOCKED, canControl, OPEN, policyText } from "@/components/access-dialog";
@@ -19,7 +19,7 @@ import { errorText, useT, type Key } from "@/i18n";
 import { dateTime, deviceName, duration, relative, serviceLabel } from "@/lib/format";
 import { api, toAppError } from "@/services/api";
 import { useApp } from "@/stores/app";
-import { CATEGORIES, TRUST, type AppError, type Category, type Device, type DeviceEvent, type Trust } from "@/types";
+import { CATEGORIES, TRUST, type AppError, type Category, type Device, type DeviceEvent, type NmapProfile, type Trust } from "@/types";
 
 export function DeviceSheet() {
   const { t } = useT();
@@ -28,7 +28,7 @@ export function DeviceSheet() {
   const select = useApp((s) => s.select);
   return (
     <Sheet open={!!device} onOpenChange={(open) => !open && select(null)}>
-      <SheetContent className="w-[28rem] gap-0 overflow-y-auto sm:max-w-[28rem]">
+      <SheetContent className="w-[32rem] gap-0 overflow-y-auto sm:max-w-[32rem]">
         {device && (
           <>
             <SheetHeader className="border-b">
@@ -43,10 +43,12 @@ export function DeviceSheet() {
             <Tabs defaultValue="info" className="p-4" key={id}>
               <TabsList className="w-full">
                 <TabsTrigger value="info">{t("dev.info")}</TabsTrigger>
+                <TabsTrigger value="nmap">{t("nmap.tab")}</TabsTrigger>
                 <TabsTrigger value="edit">{t("dev.edit")}</TabsTrigger>
                 <TabsTrigger value="history">{t("dev.history")}</TabsTrigger>
               </TabsList>
               <TabsContent value="info" className="pt-3"><Details d={device} /></TabsContent>
+              <TabsContent value="nmap" className="pt-3"><NmapPanel d={device} /></TabsContent>
               <TabsContent value="edit" className="pt-3"><EditForm d={device} /></TabsContent>
               <TabsContent value="history" className="pt-3"><History d={device} /></TabsContent>
             </Tabs>
@@ -62,35 +64,47 @@ function Details({ d }: { d: Device }) {
   const { busy, run } = useAction();
   const [editingAccess, setEditingAccess] = useState(false);
   const access = useApp((s) => s.access.find((a) => a.deviceId === d.id));
+  const cut = useApp((s) => s.cuts.find((c) => c.deviceId === d.id));
   const routers = useApp((s) => s.routers);
   const openRouterConnect = useApp((s) => s.openRouterConnect);
+  const eligible = !d.isGateway && !d.isLocal && !!d.mac;
   const controllable = canControl(d, routers);
   const isBlocked = !!access && access.mode !== "open";
-  const needsRouter = !d.isGateway && !d.isLocal && !!d.mac && !controllable;
-  const toggleAccess = () => run(async () => {
-    await api.setAccess([d.id], isBlocked ? OPEN : BLOCKED, "");
-    toast(t("acc.sent"));
+  const isCut = !!cut;
+  const isDisconnected = controllable ? isBlocked || isCut : isCut;
+  const toggleDisconnect = () => run(async () => {
+    if (controllable) {
+      if (isCut) await api.restoreDevices([d.id]);
+      await api.setAccess([d.id], isBlocked ? OPEN : BLOCKED, "");
+      toast(t("acc.sent"));
+    } else if (isCut) {
+      await api.restoreDevices([d.id]);
+      toast.success(t("cut.restored"));
+    } else {
+      await api.cutDevices([d.id]);
+      toast.success(t("cut.started"));
+    }
   });
   return (
     <div className="space-y-4">
-      {controllable && (
+      {eligible && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3">
-          <Button size="sm" variant={isBlocked ? "outline" : "destructive"} disabled={busy} onClick={toggleAccess}>
-            {isBlocked ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
-            {t(isBlocked ? "acc.reconnect" : "acc.disconnect")}
+          <Button size="sm" variant={isDisconnected ? "outline" : "destructive"} disabled={busy} onClick={toggleDisconnect}>
+            {isDisconnected ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
+            {t(isDisconnected ? "acc.reconnect" : "acc.disconnect")}
           </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditingAccess(true)}>
-            {t(access ? "acc.change" : "acc.block")}
-          </Button>
-          <AccessDialog devices={editingAccess ? [d] : []} onClose={() => setEditingAccess(false)} />
-        </div>
-      )}
-      {needsRouter && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3 text-xs">
-          <span className="text-muted-foreground">{t("acc.connectHint")}</span>
-          <Button size="sm" variant="outline" className="shrink-0" onClick={openRouterConnect}>
-            <RouterIcon className="size-3.5" />{t("acc.connect")}
-          </Button>
+          {controllable ? (
+            <>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditingAccess(true)}>
+                {t(access ? "acc.change" : "acc.block")}
+              </Button>
+              <AccessDialog devices={editingAccess ? [d] : []} onClose={() => setEditingAccess(false)} />
+            </>
+          ) : (
+            <Button size="sm" variant="ghost" className="ml-auto text-xs text-muted-foreground" onClick={openRouterConnect}>
+              <RouterIcon className="size-3.5" />{t("acc.connect")}
+            </Button>
+          )}
         </div>
       )}
       <Fields rows={[
@@ -102,6 +116,7 @@ function Details({ d }: { d: Device }) {
         [t("dev.trustCol"), t(`trust.${d.trust}`)],
         [t("dev.owner"), d.owner],
         [t("dev.group"), d.groupName],
+        [t("cut.tab"), cut && <Badge variant="destructive">{t("cut.active")}</Badge>],
         [t("nav.access"), access && <><AccessState access={access} /><p className="text-muted-foreground">{policyText(t, lang, access)}</p></>],
         [t("dev.tags"), d.tags.length > 0 && <span className="flex flex-wrap gap-1">{d.tags.map((x) => <Badge key={x} variant="secondary">{x}</Badge>)}</span>],
         [t("dev.network"), <Mono>{d.networkCidr}</Mono>],
@@ -117,6 +132,108 @@ function Details({ d }: { d: Device }) {
         [t("dev.description"), d.description && <span className="whitespace-pre-wrap">{d.description}</span>],
       ]} />
       {d.online && !d.isLocal && <Latency deviceId={d.id} />}
+    </div>
+  );
+}
+
+function NmapPanel({ d }: { d: Device }) {
+  const { t, lang } = useT();
+  const { run } = useAction();
+  const nmap = useApp((s) => s.nmap);
+  const result = useApp((s) => s.nmapResults[d.id]);
+  const scanning = useApp((s) => !!s.nmapScanning[d.id]);
+  const runNmapScan = useApp((s) => s.runNmapScan);
+
+  const scan = (profile: NmapProfile) => run(async () => {
+    const r = await runNmapScan(d.id, profile);
+    toast.success(t("nmap.done", { count: r.ports.length, secs: (r.elapsedMs / 1000).toFixed(1) }));
+  });
+
+  if (nmap && !nmap.installed) {
+    return (
+      <div className="space-y-1.5 rounded-lg border bg-muted/40 p-4 text-sm">
+        <p className="font-medium">{t("nmap.missing")}</p>
+        <p className="text-xs text-muted-foreground">{t("nmap.missingHint")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3">
+        <Button size="sm" disabled={scanning} onClick={() => void scan("quick")}>
+          {scanning ? <Loader2 className="size-4 animate-spin" /> : <Radar className="size-4" />}
+          {scanning ? t("nmap.scanning") : t("nmap.quick")}
+        </Button>
+        <Button size="sm" variant="outline" disabled={scanning} onClick={() => void scan("deep")}>
+          {t("nmap.deep")}
+        </Button>
+        {nmap?.version && <span className="ml-auto text-xs text-muted-foreground">{nmap.version}</span>}
+      </div>
+
+      {result ? (
+        <div className="space-y-4">
+          <p className="text-xs text-muted-foreground">
+            {t("nmap.meta", {
+              profile: t(`nmap.profile.${result.profile}` as Key),
+              secs: (result.elapsedMs / 1000).toFixed(1),
+              time: dateTime(result.scannedAt, lang),
+            })}
+          </p>
+
+          {result.osMatches.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border p-3">
+              <p className="text-xs font-medium text-muted-foreground">{t("nmap.os")}</p>
+              <ul className="space-y-1 text-sm">
+                {result.osMatches.slice(0, 3).map((m) => (
+                  <li key={m.name} className="flex items-center justify-between gap-2">
+                    <span className="truncate">{m.name}</span>
+                    <Badge variant="secondary" className="shrink-0 tabular-nums">{m.accuracy}%</Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {result.ports.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("nmap.noPorts")}</p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b bg-muted/40 text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">{t("nmap.port")}</th>
+                    <th className="px-3 py-2 font-medium">{t("nmap.service")}</th>
+                    <th className="px-3 py-2 font-medium">{t("nmap.product")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.ports.map((p) => {
+                    const detail = [p.product, p.version, p.extraInfo ? `(${p.extraInfo})` : null].filter(Boolean).join(" ");
+                    return (
+                      <tr key={`${p.protocol}-${p.port}`} className="border-b last:border-0">
+                        <td className="px-3 py-2 whitespace-nowrap"><Mono>{p.port}/{p.protocol}</Mono></td>
+                        <td className="px-3 py-2 whitespace-nowrap">{p.service ?? "—"}</td>
+                        <td className="px-3 py-2 text-muted-foreground">{detail || "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3 rounded-lg border border-dashed p-4 text-sm">
+          <p className="font-medium">{t("nmap.empty")}</p>
+          <p className="text-xs text-muted-foreground">{t("nmap.emptyHint")}</p>
+          {d.openPorts.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-1">
+              {d.openPorts.map((p) => <Badge key={p} variant="outline">{serviceLabel(p)}</Badge>)}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

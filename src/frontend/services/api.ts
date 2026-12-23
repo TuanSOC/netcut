@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
-  Access, Alert, AppError, AuditEntry, LatencyPoint, Policy, RouterInfo, RouterInput, AppInfo, Device, DeviceEvent, DeviceUpdate, ExportKind, InterfaceList,
+  Access, Alert, AppError, AuditEntry, CutInfo, LatencyPoint, NmapProfile, NmapResult, NmapStatus, PcapStatus, Policy, RouterInfo, RouterInput, AppInfo, Device, DeviceEvent, DeviceUpdate, ExportKind, InterfaceList,
   ScanProgress, ScanRequest, ScanSession, Settings, TrafficPoint, TrafficSample,
 } from "@/types";
 
@@ -46,6 +46,14 @@ deviceLatency: (id: number) => call<LatencyPoint[]>("device_latency", { id }),
   setAccess: (ids: number[], policy: Policy, reason: string) => call<void>("set_access", { ids, policy, reason }),
   listAudit: () => call<AuditEntry[]>("list_audit"),
   undoAccess: (id: number) => call<void>("undo_access", { id }),
+  cutStatus: () => call<PcapStatus>("cut_status"),
+  listCuts: () => call<CutInfo[]>("list_cuts"),
+  cutDevices: (ids: number[]) => call<void>("cut_devices", { ids }),
+  restoreDevices: (ids: number[]) => call<void>("restore_devices", { ids }),
+  restoreAllCuts: () => call<void>("restore_all_cuts"),
+  nmapStatus: () => call<NmapStatus>("nmap_status"),
+  nmapScanDevice: (id: number, profile: NmapProfile = "quick") =>
+    call<NmapResult>("nmap_scan_device", { id, profile }),
   exportData: (kind: ExportKind) => call<string | null>("export_data", { kind }),
 };
 
@@ -56,6 +64,7 @@ interface Events {
   "alert:new": Alert;
   "interfaces:changed": null;
   "access:changed": null;
+  "cuts:changed": null;
   "traffic:sample": TrafficSample[];
 }
 

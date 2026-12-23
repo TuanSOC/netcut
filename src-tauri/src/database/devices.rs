@@ -75,6 +75,13 @@ pub async fn delete(pool: &SqlitePool, id: i64) -> AppResult<()> {
     if policy.is_some() {
         return Err(AppError::PolicyActive);
     }
+    let cut: Option<i64> = sqlx::query_scalar("SELECT device_id FROM cuts WHERE device_id = ?")
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    if cut.is_some() {
+        return Err(AppError::CutActive);
+    }
     let r = sqlx::query("DELETE FROM devices WHERE id = ?").bind(id).execute(pool).await?;
     if r.rows_affected() == 0 {
         return Err(AppError::NotFound(format!("device {id}")));
@@ -103,4 +110,29 @@ pub async fn latency(pool: &SqlitePool, id: i64, limit: i64) -> AppResult<Vec<La
             .await?;
     rows.reverse();
     Ok(rows)
+}
+
+/// Persists open ports and optional OS/hostname findings from an Nmap scan.
+pub async fn update_nmap_findings(
+    pool: &SqlitePool,
+    id: i64,
+    open_ports: &[u16],
+    os_hint: Option<&str>,
+    hostname: Option<&str>,
+) -> AppResult<()> {
+    let ports_json = serde_json::to_string(open_ports)?;
+    sqlx::query(
+        "UPDATE devices
+         SET open_ports = ?1,
+             os_hint = COALESCE(?2, os_hint),
+             hostname = COALESCE(hostname, ?3)
+         WHERE id = ?4",
+    )
+    .bind(ports_json)
+    .bind(os_hint)
+    .bind(hostname)
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
 }

@@ -72,5 +72,21 @@ export interface AuditEntry {
   policyBefore: string | null; policyAfter: string | null; result: "pending" | "confirmed" | "failed"; error: string | null; undone: boolean;
 }
 export interface AppInfo { version: string; dataDir: string }
+export interface PcapStatus { installed: boolean; version: string | null; elevated: boolean }
+export interface CutInfo {
+  deviceId: number; victimIp: string; victimMac: string; gatewayIp: string; gatewayMac: string;
+  startedAt: number; actor: string;
+}
+export type NmapProfile = "quick" | "deep";
+export interface NmapStatus { installed: boolean; version: string | null; path: string | null }
+export interface NmapPort {
+  port: number; protocol: string; state: string;
+  service: string | null; product: string | null; version: string | null; extraInfo: string | null;
+}
+export interface NmapOsMatch { name: string; accuracy: number }
+export interface NmapResult {
+  deviceId: number; ip: string; profile: NmapProfile; hostname: string | null;
+  ports: NmapPort[]; osMatches: NmapOsMatch[]; elapsedMs: number; scannedAt: number;
+}
 export type ExportKind = "csv" | "json" | "backup";
 export interface AppError { code: string; message: string }
