@@ -88,5 +88,6 @@ export interface NmapResult {
   deviceId: number; ip: string; profile: NmapProfile; hostname: string | null;
   ports: NmapPort[]; osMatches: NmapOsMatch[]; elapsedMs: number; scannedAt: number;
 }
+export interface WolResult { sent: boolean; cameOnline: boolean; elapsedMs: number | null }
 export type ExportKind = "csv" | "json" | "backup";
 export interface AppError { code: string; message: string }

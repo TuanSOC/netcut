@@ -81,6 +81,37 @@ Rules on MikroTik carry the comment `LAN Manager Pro block <MAC>`; sections on O
 
 The same finding is not repeated within 30 minutes.
 
+## ARP Cut
+
+Npcap is loaded at runtime from System32 paths only (`network/npcap.rs`). `network/arp_frame.rs` builds 42-byte ARP reply frames as pure byte arrays, unit-tested against every offset. `services/cut.rs` manages the lifecycle:
+
+- **start**: validates target (not gateway, not local, has MAC, same network), resolves gateway MAC, inserts into `active_cuts` table, wakes the cut loop.
+- **run_loop**: every 1 s, sends poison frames for all active cuts. On shutdown or restore, sends 3 bursts of restore frames.
+- **recover_on_startup**: reads `active_cuts` from the database and resumes poisoning. Cuts survive crashes.
+
+The database table `active_cuts` persists device_id, MAC, IP, and gateway MAC. The service holds an in-memory `HashMap` mirroring this table for the frame loop.
+
+## Nmap integration
+
+`network/nmap.rs` finds the Nmap binary in standard Windows install paths. Two profiles:
+
+| Profile | Ports | Flags | Timeout |
+|---------|-------|-------|---------|
+| Quick | top 100 | `-sV` (service versions) | 60 s |
+| Deep | top 1000 | `-sV -O` (+ OS fingerprint) | 180 s |
+
+Subprocess runs with `CREATE_NO_WINDOW`. XML output is parsed for open ports (number, protocol, service, product, version), OS matches (name, accuracy). Results update `devices.open_ports` and `devices.os_hint`.
+
+Only private and link-local IPs can be scanned. The command validates this before spawning Nmap.
+
+## Wake-on-LAN
+
+`network/wol.rs` builds the standard 102-byte magic packet (6×0xFF header + target MAC repeated 16 times) and sends it as a UDP broadcast to port 9 via `std::net::UdpSocket` with `SO_BROADCAST`. No Npcap needed, no elevated privileges.
+
+`wake_and_verify` sends the packet then pings the target every 1 s for up to 30 s using the existing ICMP infrastructure. Returns whether the device came online and the elapsed time.
+
+Validation matches the cut pattern: must have MAC, cannot be gateway or local machine.
+
 ## Frontend
 
 One Zustand store holds server state and is updated by events. Pages are loaded lazily. Alerts are stored as kind plus evidence and turned into text in the UI, so old alerts follow the chosen language.

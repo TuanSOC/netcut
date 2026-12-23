@@ -100,6 +100,7 @@ pub fn run() {
             commands::cut::restore_all_cuts,
             commands::nmap::nmap_status,
             commands::nmap::nmap_scan_device,
+            commands::wake_device,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start LAN Manager Pro");

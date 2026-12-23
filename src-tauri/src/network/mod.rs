@@ -15,4 +15,5 @@ pub mod nmap;
 pub mod npcap;
 pub mod ports;
 pub mod traffic;
+pub mod wol;
 mod win;

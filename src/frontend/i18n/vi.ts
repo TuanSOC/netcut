@@ -243,4 +243,9 @@ export const vi = {
   "nmap.profile.quick": "nhanh",
   "nmap.profile.deep": "sâu",
   "nmap.portsCount": "{count} cổng",
+
+  "wol.wake": "Đánh thức thiết bị",
+  "wol.waking": "Đang gửi gói đánh thức…",
+  "wol.success": "Thiết bị đã online sau {seconds}s",
+  "wol.timeout": "Đã gửi gói đánh thức nhưng thiết bị không phản hồi trong 30s",
 } as const;

@@ -245,4 +245,9 @@ export const en: Record<keyof typeof vi, string> = {
   "nmap.profile.quick": "Quick",
   "nmap.profile.deep": "Deep",
   "nmap.portsCount": "{count} ports",
+
+  "wol.wake": "Wake Device",
+  "wol.waking": "Sending wake packet…",
+  "wol.success": "Device came online in {seconds}s",
+  "wol.timeout": "Wake packet sent but device did not respond within 30s",
 };

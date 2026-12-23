@@ -1,4 +1,4 @@
-import { Ellipsis, Radar, RotateCcw, Router as RouterIcon, Scissors, Wifi, WifiOff } from "lucide-react";
+import { Ellipsis, Power, Radar, RotateCcw, Router as RouterIcon, Scissors, Wifi, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,16 @@ export function DeviceActions({ device: d }: { device: Device }) {
               toast.success(t("nmap.done", { count: r.ports.length, secs: (r.elapsedMs / 1000).toFixed(1) }));
             });
           }}><Radar className="size-3.5" />{t("nmap.quick")}</DropdownMenuItem>
+          {!d.online && !!d.mac && !d.isLocal && (
+            <DropdownMenuItem onSelect={() => {
+              void run(async () => {
+                toast(t("wol.waking"));
+                const r = await api.wakeDevice(d.id);
+                if (r.cameOnline) toast.success(t("wol.success", { seconds: ((r.elapsedMs ?? 0) / 1000).toFixed(1) }));
+                else toast.info(t("wol.timeout"));
+              });
+            }}><Power className="size-3.5" />{t("wol.wake")}</DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           {d.trust !== "trusted" && <DropdownMenuItem onSelect={() => setTrust("trusted")}>{t("dev.trust")}</DropdownMenuItem>}
           {d.trust !== "flagged" && <DropdownMenuItem onSelect={() => setTrust("flagged")}>{t("dev.flag")}</DropdownMenuItem>}

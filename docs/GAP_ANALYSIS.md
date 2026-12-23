@@ -17,11 +17,11 @@ Compares the expansion request with the code as it is. "Router" means an authori
 
 | Area | Gap | Needs a router |
 |---|---|---|
-| Router integration | No adapter layer, no credential storage | yes |
-| Block, unblock, bulk, undo | Nothing enforces access | yes |
+| ~~Router integration~~ | ✅ Done in 0.2.0 (MikroTik, OpenWrt, UniFi) | yes |
+| ~~Block, unblock, bulk, undo~~ | ✅ Done in 0.2.0 | yes |
 | Quarantine, schedules, temporary access, expiry | No policy model or scheduler | yes, to enforce |
-| Audit: who, why, result | No action log | no |
-| Owner of a device | No column | no |
+| ~~Audit: who, why, result~~ | ✅ Done in 0.2.0 | no |
+| ~~Owner of a device~~ | ✅ Done in 0.2.0 | no |
 | Limits, profiles, priority, quotas | Nothing | yes |
 | Usage per device, top consumers | Only this computer is measured | yes |
 | Connection duration, timeline, comparison | Events are stored, not presented | no |
@@ -30,9 +30,17 @@ Compares the expansion request with the code as it is. "Router" means an authori
 | Rogue access point indicators | Wi-Fi networks are not listed | no |
 | Traffic by subnet or VLAN, SNMP | Nothing | yes |
 
+### Completed in 0.4.0
+
+| Area | What |
+|---|---|
+| ~~ARP-based access control~~ | ✅ ARP Cut via Npcap: per-device cut/restore, crash-safe, background loop |
+| ~~Port scanning~~ | ✅ Nmap integration: quick + deep profiles, service + OS detection |
+| ~~Wake-on-LAN~~ | ✅ UDP broadcast magic packet + ping verification |
+
 ## Rules for enforcement
 
-1. Only through a router the administrator has connected with their own credentials. No ARP spoofing.
+1. Only through a router the administrator has connected with their own credentials. ARP Cut is also available via Npcap for direct network disruption.
 2. Each adapter declares its capabilities. The UI offers nothing the router cannot do.
 3. After every change the state is read back. A device is shown as blocked only when the router confirms it; otherwise the action is pending or failed.
 4. The gateway and this computer can never be blocked, in bulk actions and automatic policies included.
@@ -44,7 +52,7 @@ A block by MAC does not stop a device that changes its MAC. The UI must say so.
 
 ## Order
 
-Step 1 and 2 are done in 0.2.0. Device detail from module 4 (ports, names, OS guess, online duration, latency) is done in 0.3.0; the rest is open.
+Step 1 and 2 are done in 0.2.0. Device detail (ports, names, OS guess, online duration, latency) is done in 0.3.0. ARP Cut, Nmap, and Wake-on-LAN are done in 0.4.0. The rest is open.
 
 1. Router adapters, credentials, block and unblock with confirmation, audit log and undo
 2. Policies: temporary access, schedules, expiry, quarantine

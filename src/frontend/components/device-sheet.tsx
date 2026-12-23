@@ -1,4 +1,4 @@
-import { Loader2, Radar, Router as RouterIcon, Wifi, WifiOff } from "lucide-react";
+import { Loader2, Power, Radar, Router as RouterIcon, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AccessDialog, AccessState, BLOCKED, canControl, OPEN, policyText } from "@/components/access-dialog";
@@ -103,6 +103,18 @@ function Details({ d }: { d: Device }) {
           ) : (
             <Button size="sm" variant="ghost" className="ml-auto text-xs text-muted-foreground" onClick={openRouterConnect}>
               <RouterIcon className="size-3.5" />{t("acc.connect")}
+            </Button>
+          )}
+          {!d.online && !!d.mac && !d.isLocal && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => {
+              void run(async () => {
+                toast(t("wol.waking"));
+                const r = await api.wakeDevice(d.id);
+                if (r.cameOnline) toast.success(t("wol.success", { seconds: ((r.elapsedMs ?? 0) / 1000).toFixed(1) }));
+                else toast.info(t("wol.timeout"));
+              });
+            }}>
+              <Power className="size-4" />{t("wol.wake")}
             </Button>
           )}
         </div>

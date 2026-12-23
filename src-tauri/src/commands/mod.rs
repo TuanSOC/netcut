@@ -14,9 +14,11 @@ use tauri_plugin_dialog::DialogExt;
 use crate::{
     database,
     models::*,
+    network::wol,
     services::{self, export, scanner, Core},
     utils::{
         error::{AppError, AppResult},
+        mac::MacAddr,
         now_ms,
     },
 };
@@ -166,4 +168,20 @@ pub async fn export_data(app: AppHandle, core: S<'_>, kind: ExportKind) -> AppRe
         ExportKind::Json => tokio::fs::write(&path, export::report_json(&core.pool).await?).await?,
     }
     Ok(Some(path.display().to_string()))
+}
+
+#[tauri::command]
+pub async fn wake_device(core: S<'_>, id: i64) -> AppResult<wol::WolResult> {
+    let devices = database::devices::list(&core.pool).await?;
+    let device = devices.into_iter().find(|d| d.id == id).ok_or_else(|| AppError::NotFound("device".into()))?;
+    if device.is_gateway {
+        return Err(AppError::WolGateway);
+    }
+    if device.is_local {
+        return Err(AppError::WolLocal);
+    }
+    let mac_str = device.mac.as_deref().ok_or(AppError::WolNoMac)?;
+    let mac: MacAddr = mac_str.parse().map_err(|_| AppError::WolNoMac)?;
+    let ip: std::net::Ipv4Addr = device.ip.parse().map_err(|_| AppError::InvalidInput("bad IP".into()))?;
+    wol::wake_and_verify(mac.0, ip, 30).await
 }

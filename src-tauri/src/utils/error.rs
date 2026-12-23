@@ -50,6 +50,14 @@ pub enum AppError {
     NmapMissing,
     #[error("Nmap error: {0}")]
     Nmap(String),
+    #[error("cannot wake: device has no MAC address")]
+    WolNoMac,
+    #[error("cannot wake the gateway")]
+    WolGateway,
+    #[error("cannot wake this computer")]
+    WolLocal,
+    #[error("wake-on-LAN send failed: {0}")]
+    WolSend(String),
     #[error("not found: {0}")]
     NotFound(String),
     #[error("{api} failed with Windows error {code}")]
@@ -87,6 +95,10 @@ impl AppError {
             Self::NetworkMismatch => "network_mismatch",
             Self::CutUnavailable(_) => "cut_unavailable",
             Self::CutActive => "cut_active",
+            Self::WolNoMac => "wol_no_mac",
+            Self::WolGateway => "wol_gateway",
+            Self::WolLocal => "wol_local",
+            Self::WolSend(_) => "wol_send",
             Self::NmapMissing => "nmap_missing",
             Self::Nmap(_) => "nmap",
             Self::NotFound(_) => "not_found",

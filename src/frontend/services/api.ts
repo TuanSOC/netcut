@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   Access, Alert, AppError, AuditEntry, CutInfo, LatencyPoint, NmapProfile, NmapResult, NmapStatus, PcapStatus, Policy, RouterInfo, RouterInput, AppInfo, Device, DeviceEvent, DeviceUpdate, ExportKind, InterfaceList,
-  ScanProgress, ScanRequest, ScanSession, Settings, TrafficPoint, TrafficSample,
+  ScanProgress, ScanRequest, ScanSession, Settings, TrafficPoint, TrafficSample, WolResult,
 } from "@/types";
 
 /** Every rejection reaches callers as { code, message }. */
@@ -55,6 +55,7 @@ deviceLatency: (id: number) => call<LatencyPoint[]>("device_latency", { id }),
   nmapScanDevice: (id: number, profile: NmapProfile = "quick") =>
     call<NmapResult>("nmap_scan_device", { id, profile }),
   exportData: (kind: ExportKind) => call<string | null>("export_data", { kind }),
+  wakeDevice: (id: number) => call<WolResult>("wake_device", { id }),
 };
 
 interface Events {
