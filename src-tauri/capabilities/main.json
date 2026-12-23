@@ -1,0 +1,38 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Main window: event subscription plus the app's own commands. No shell, file system or HTTP access.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-app-info",
+    "allow-list-interfaces",
+    "allow-get-settings",
+    "allow-save-settings",
+    "allow-start-scan",
+    "allow-cancel-scan",
+    "allow-scan-progress",
+    "allow-list-scans",
+    "allow-list-devices",
+    "allow-update-device",
+    "allow-delete-device",
+    "allow-device-history",
+    "allow-device-latency",
+    "allow-list-alerts",
+    "allow-acknowledge-alerts",
+    "allow-live-traffic",
+    "allow-traffic-history",
+    "allow-export-data",
+    "allow-list-routers",
+    "allow-probe-router",
+    "allow-add-router",
+    "allow-remove-router",
+    "allow-list-access",
+    "allow-set-access",
+    "allow-list-audit",
+    "allow-undo-access"
+  ]
+}

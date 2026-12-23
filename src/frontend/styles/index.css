@@ -1,0 +1,119 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: #eef2f4;
+  --foreground: #14232c;
+  --card: #ffffff;
+  --card-foreground: #14232c;
+  --popover: #ffffff;
+  --popover-foreground: #14232c;
+  --primary: #0b7a6e;
+  --primary-foreground: #ffffff;
+  --secondary: #e3eaed;
+  --secondary-foreground: #14232c;
+  --muted: #e3eaed;
+  --muted-foreground: #526773;
+  --accent: #dfe8eb;
+  --accent-foreground: #14232c;
+  --destructive: #c4343b;
+  --border: #d2dce1;
+  --input: #c3d0d6;
+  --ring: #0b7a6e;
+  --sidebar: #e4ebee;
+  --online: #0b8a7a;
+  --warn: #a86400;
+  --serious: #c2500f;
+  --critical: #c4343b;
+  --info: #2a6fb8;
+  --rx: #2a78d6;
+  --tx: #eb6834;
+  --empty-cell: #e6ecef;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0d161c;
+  --foreground: #dce7ec;
+  --card: #141e25;
+  --card-foreground: #dce7ec;
+  --popover: #1a262e;
+  --popover-foreground: #dce7ec;
+  --primary: #45bda9;
+  --primary-foreground: #07211d;
+  --secondary: #1f2d36;
+  --secondary-foreground: #dce7ec;
+  --muted: #1b272f;
+  --muted-foreground: #8ea3ae;
+  --accent: #21303a;
+  --accent-foreground: #eef5f8;
+  --destructive: #e25c60;
+  --border: #25333c;
+  --input: #30414c;
+  --ring: #45bda9;
+  --sidebar: #0a1217;
+  --online: #45bda9;
+  --warn: #e3a63f;
+  --serious: #ec835a;
+  --critical: #ef6a6e;
+  --info: #6aabf1;
+  --rx: #3987e5;
+  --tx: #d95926;
+  --empty-cell: #1c2830;
+}
+
+@theme inline {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-online: var(--online);
+  --color-warn: var(--warn);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --color-info: var(--info);
+  --color-rx: var(--rx);
+  --color-tx: var(--tx);
+  --color-empty-cell: var(--empty-cell);
+}
+
+@layer base {
+  * { @apply border-border; }
+  html, body, #root { height: 100%; overflow: hidden; }
+  body { @apply bg-background text-foreground text-sm antialiased; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  * { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
