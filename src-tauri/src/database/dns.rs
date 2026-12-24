@@ -71,14 +71,6 @@ pub async fn recent_all(pool: &SqlitePool, since: i64, limit: i64) -> AppResult<
     .await?)
 }
 
-pub async fn cleanup(pool: &SqlitePool, before: i64) -> AppResult<u64> {
-    let r = sqlx::query("DELETE FROM dns_queries WHERE last_seen < ?1")
-        .bind(before)
-        .execute(pool)
-        .await?;
-    Ok(r.rows_affected())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

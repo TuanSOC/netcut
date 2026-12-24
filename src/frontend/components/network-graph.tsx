@@ -125,7 +125,7 @@ export function NetworkGraph({ devices, showOffline }: { devices: Device[]; show
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<SimState | null>(null);
   const vpRef = useRef<Viewport>({ ox: 0, oy: 0, scale: 1 });
-  const dragRef = useRef<{ node: SimNode | null; panning: boolean; startX: number; startY: number; startOx: number; startOy: number } | null>(null);
+  const dragRef = useRef<{ node: SimNode | null; panning: boolean; moved: boolean; startX: number; startY: number; startOx: number; startOy: number } | null>(null);
   const animRef = useRef(0);
   const [, forceRender] = useState(0);
   const select = useApp((s) => s.select);
@@ -214,10 +214,10 @@ export function NetworkGraph({ devices, showOffline }: { devices: Device[]; show
     const hit = findNodeAt(state, wx, wy, NODE_RADIUS + 5);
     if (hit) {
       hit.pinned = true;
-      dragRef.current = { node: hit, panning: false, startX: sx, startY: sy, startOx: 0, startOy: 0 };
+      dragRef.current = { node: hit, panning: false, moved: false, startX: sx, startY: sy, startOx: 0, startOy: 0 };
     } else {
       const vp = vpRef.current;
-      dragRef.current = { node: null, panning: true, startX: sx, startY: sy, startOx: vp.ox, startOy: vp.oy };
+      dragRef.current = { node: null, panning: true, moved: false, startX: sx, startY: sy, startOx: vp.ox, startOy: vp.oy };
     }
   }, []);
 
@@ -228,6 +228,8 @@ export function NetworkGraph({ devices, showOffline }: { devices: Device[]; show
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
+    if (!drag.moved && Math.hypot(sx - drag.startX, sy - drag.startY) < 4) return;
+    drag.moved = true;
     if (drag.node) {
       const [wx, wy] = screenToWorld(sx, sy, vpRef.current);
       drag.node.x = wx;
@@ -245,24 +247,10 @@ export function NetworkGraph({ devices, showOffline }: { devices: Device[]; show
   const handleMouseUp = useCallback(() => {
     const drag = dragRef.current;
     if (drag?.node) {
-      const moved = drag.node.x !== drag.startX || drag.node.y !== drag.startY;
       drag.node.pinned = false;
-      if (!moved) select(drag.node.id);
+      if (!drag.moved) select(drag.node.id);
     }
     dragRef.current = null;
-  }, [select]);
-
-  const handleClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (dragRef.current) return;
-    const canvas = canvasRef.current;
-    const state = stateRef.current;
-    if (!canvas || !state) return;
-    const rect = canvas.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
-    const [wx, wy] = screenToWorld(sx, sy, vpRef.current);
-    const hit = findNodeAt(state, wx, wy, NODE_RADIUS + 5);
-    if (hit) select(hit.id);
   }, [select]);
 
   const handleWheel = useCallback((e: React.WheelEvent<HTMLCanvasElement>) => {
@@ -320,7 +308,6 @@ export function NetworkGraph({ devices, showOffline }: { devices: Device[]; show
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        onClick={handleClick}
         onWheel={handleWheel}
         onDoubleClick={handleDblClick}
       />

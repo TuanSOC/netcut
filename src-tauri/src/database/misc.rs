@@ -150,6 +150,8 @@ pub async fn prune(pool: &SqlitePool, retention_days: u32, now: i64) -> AppResul
         "DELETE FROM scan_sessions WHERE started_at < ?",
         "DELETE FROM traffic_history WHERE at < ?",
         "DELETE FROM latency_history WHERE at < ?",
+        "DELETE FROM device_traffic WHERE at < ?",
+        "DELETE FROM dns_queries WHERE last_seen < ?",
     ] {
         sqlx::query(sql).bind(cutoff).execute(pool).await?;
     }
@@ -237,5 +239,25 @@ mod tests {
         assert!(traffic_history(&pool, "i", 0, 300 * 600_000).await.unwrap().len() <= 1);
         prune(&pool, 1, DAY_MS + 300_000).await.unwrap();
         assert_eq!(traffic_history(&pool, "i", 0, 600_000).await.unwrap().len(), 5);
+    }
+
+    #[tokio::test]
+    async fn per_device_activity_is_pruned() {
+        let pool = database::memory().await;
+        sqlx::query(
+            "INSERT INTO devices (id, identity_key, ip, network_cidr, method, confidence, first_seen, last_seen)
+             VALUES (1, 'k', '10.0.0.2', '10.0.0.0/24', 'arp', 'high', 1, 1)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        for (domain, at) in [("old.example", 1), ("new.example", DAY_MS)] {
+            database::dns::upsert(&pool, 1, domain, "A", at).await.unwrap();
+            database::traffic::insert_batch(&pool, &[(1, at, 5, 5)]).await.unwrap();
+        }
+        prune(&pool, 1, DAY_MS + 100).await.unwrap();
+        let left = database::dns::top_domains(&pool, 1, 10).await.unwrap();
+        assert_eq!(left.iter().map(|q| q.domain.as_str()).collect::<Vec<_>>(), ["new.example"]);
+        assert_eq!(database::traffic::query_device(&pool, 1, 0).await.unwrap().len(), 1);
     }
 }
