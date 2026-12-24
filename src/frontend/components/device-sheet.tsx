@@ -260,7 +260,7 @@ function EnrichPanel({ d }: { d: Device }) {
   const scan = () => run(async () => {
     toast(t("enrich.scanning"));
     const r = await api.deviceEnrich(d.id);
-    const found = !!r.model || !!r.enrichment.ssdp || !!r.enrichment.snmp || r.enrichment.http.length > 0;
+    const found = !!r.model || !!r.enrichment.ssdp || !!r.enrichment.snmp || r.enrichment.http.length > 0 || r.enrichment.mdnsServices.length > 0;
     if (found) toast.success(t("enrich.done"));
     else toast.info(t("enrich.none"));
   });

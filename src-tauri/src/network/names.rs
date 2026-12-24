@@ -57,7 +57,7 @@ fn parse_service_ptrs(buf: &[u8]) -> Vec<String> {
         let rdata = after + 10;
         if rtype == 12 {
             if let Some((name, _)) = read_name(buf, rdata) {
-                let svc = name.trim_end_matches(".local").trim_end_matches('.').trim_end_matches("._udp").trim_end_matches("._tcp");
+                let svc = name.trim_end_matches(".local");
                 if !svc.is_empty() && svc.starts_with('_') && !out.iter().any(|e| e == svc) && out.len() < 24 {
                     out.push(svc.to_string());
                 }
@@ -224,6 +224,17 @@ mod tests {
         b.extend_from_slice(&(rdata.len() as u16).to_be_bytes());
         b.extend_from_slice(&rdata);
         assert_eq!(parse_ptr(&b).as_deref(), Some("Kitchn"));
+    }
+
+    #[test]
+    fn service_types_keep_their_transport() {
+        let mut b = vec![0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0]; // 0 questions, 1 answer
+        b.extend_from_slice(&[1, b'x', 0]); // owner name
+        b.extend_from_slice(&[0x00, 0x0C, 0x00, 0x01, 0, 0, 0, 10]); // PTR, IN, ttl
+        let rdata = b"\x04_ipp\x04_tcp\x05local\x00";
+        b.extend_from_slice(&(rdata.len() as u16).to_be_bytes());
+        b.extend_from_slice(rdata);
+        assert_eq!(parse_service_ptrs(&b), ["_ipp._tcp"]);
     }
 
     #[test]

@@ -19,5 +19,6 @@ pub mod ports;
 pub mod snmp;
 pub mod ssdp;
 pub mod traffic;
+pub mod web;
 pub mod wol;
 mod win;

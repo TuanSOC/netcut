@@ -20,7 +20,7 @@ type S<'a> = State<'a, Arc<Core>>;
 #[tauri::command]
 pub async fn device_enrich(core: S<'_>, id: i64) -> AppResult<Device> {
     let devices = database::devices::list(&core.pool).await?;
-    let device = devices.into_iter().find(|d| d.id == id).ok_or_else(|| AppError::NotFound(format!("device {id}")))?;
+    let mut device = devices.into_iter().find(|d| d.id == id).ok_or_else(|| AppError::NotFound(format!("device {id}")))?;
     let ip: Ipv4Addr = device.ip.parse().map_err(|_| AppError::InvalidInput("device IP".into()))?;
     if !(ip.is_private() || ip.is_link_local() || ip.is_loopback()) {
         return Err(AppError::PublicRange(device.ip));
@@ -38,8 +38,9 @@ pub async fn device_enrich(core: S<'_>, id: i64) -> AppResult<Device> {
     database::devices::update_enrichment(&core.pool, id, model.as_deref(), &enrichment).await?;
     core.sink.emit(AppEvent::DevicesChanged);
 
-    let devices = database::devices::list(&core.pool).await?;
-    devices.into_iter().find(|d| d.id == id).ok_or_else(|| AppError::NotFound(format!("device {id}")))
+    device.model = model;
+    device.enrichment = enrichment;
+    Ok(device)
 }
 
 /// The most specific human label the probes found, if any.

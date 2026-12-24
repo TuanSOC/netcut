@@ -126,8 +126,7 @@ pub async fn timeline(pool: &SqlitePool, since: i64, bucket_ms: i64) -> AppResul
     .await?)
 }
 
-/// Stores deep-enrichment facts and the derived model label. The category is
-/// filled in only while still "unknown", never overwriting the user's choice.
+/// Stores deep-enrichment facts and the derived model label.
 pub async fn update_enrichment(
     pool: &SqlitePool,
     id: i64,

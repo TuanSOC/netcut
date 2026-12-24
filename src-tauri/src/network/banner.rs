@@ -2,8 +2,9 @@
 //! a web UI; its `Server` header and page title often name the product. Read-only
 //! HTTP GET of the device's own management page.
 
-use std::{net::Ipv4Addr, sync::Once, time::Duration};
+use std::net::Ipv4Addr;
 
+use super::web;
 use crate::models::HttpBanner;
 
 const PORTS: &[u16] = &[80, 443, 8080, 8443];
@@ -11,29 +12,22 @@ const PORTS: &[u16] = &[80, 443, 8080, 8443];
 /// Grabs banners from whichever of the device's web ports respond. Prefers the
 /// ports Nmap already found open, falling back to the common set.
 pub async fn probe(ip: Ipv4Addr, open_ports: &[u16]) -> Vec<HttpBanner> {
-    let ports: Vec<u16> = PORTS.iter().copied().filter(|p| open_ports.is_empty() || open_ports.contains(p)).collect();
-    let mut out = Vec::new();
-    for port in ports {
-        if let Some(b) = one(ip, port).await {
-            out.push(b);
-        }
+    let Some(client) = web::client() else { return vec![] };
+    let mut tasks = tokio::task::JoinSet::new();
+    for &port in PORTS.iter().filter(|p| open_ports.is_empty() || open_ports.contains(p)) {
+        tasks.spawn(one(client.clone(), ip, port));
     }
+    let mut out: Vec<HttpBanner> = tasks.join_all().await.into_iter().flatten().collect();
+    out.sort_by_key(|b| b.port);
     out
 }
 
-async fn one(ip: Ipv4Addr, port: u16) -> Option<HttpBanner> {
+async fn one(client: reqwest::Client, ip: Ipv4Addr, port: u16) -> Option<HttpBanner> {
     let scheme = if port == 443 || port == 8443 { "https" } else { "http" };
     let url = format!("{scheme}://{ip}:{port}/");
-    install_crypto();
-    let client = reqwest::Client::builder()
-        .danger_accept_invalid_certs(true) // device certs are self-signed
-        .timeout(Duration::from_secs(3))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .ok()?;
     let resp = client.get(&url).send().await.ok()?;
     let server = resp.headers().get("server").and_then(|v| v.to_str().ok()).map(clip);
-    let body: String = resp.text().await.unwrap_or_default().chars().take(32_768).collect();
+    let body = web::read_capped(resp, 64 * 1024).await;
     let title = page_title(&body);
     (server.is_some() || title.is_some()).then_some(HttpBanner { port, server, title })
 }
@@ -50,15 +44,6 @@ fn page_title(html: &str) -> Option<String> {
 
 fn clip(s: &str) -> String {
     s.trim().chars().filter(|c| !c.is_control()).take(120).collect()
-}
-
-fn install_crypto() {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        #[allow(deprecated)]
-        let provider = rustls::crypto::ring::default_provider();
-        let _ = provider.install_default();
-    });
 }
 
 #[cfg(test)]

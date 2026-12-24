@@ -56,6 +56,7 @@ impl EventSink for TauriSink {
 }
 
 pub fn run() {
+    network::web::install_crypto();
     let app = tauri::Builder::default()
         // Two instances would scan and write twice. Must be the first plugin.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {

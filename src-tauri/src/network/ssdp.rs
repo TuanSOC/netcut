@@ -6,6 +6,7 @@ use std::{net::Ipv4Addr, time::Duration};
 
 use tokio::{net::UdpSocket, time::timeout};
 
+use super::web;
 use crate::models::SsdpInfo;
 
 const SEARCH: &[u8] = b"M-SEARCH * HTTP/1.1\r\n\
@@ -19,7 +20,7 @@ pub async fn probe(ip: Ipv4Addr) -> Option<SsdpInfo> {
     let (server, location) = search(ip).await?;
     let mut info = SsdpInfo { server, ..Default::default() };
     if let Some(url) = location {
-        if let Some(xml) = fetch(&url).await {
+        if let Some(xml) = fetch(ip, &url).await {
             apply_description(&mut info, &xml);
         }
     }
@@ -43,14 +44,17 @@ fn header(resp: &str, name: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-async fn fetch(url: &str) -> Option<String> {
-    // Description URLs are plain HTTP on the device; keep it quick and bounded.
-    if !url.starts_with("http://") {
-        return None;
-    }
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(3)).build().ok()?;
-    let body = client.get(url).send().await.ok()?.text().await.ok()?;
-    Some(body.chars().take(16_384).collect())
+async fn fetch(ip: Ipv4Addr, url: &str) -> Option<String> {
+    let url = own_url(ip, url)?;
+    let resp = web::client()?.get(url).send().await.ok()?;
+    Some(web::read_capped(resp, 64 * 1024).await)
+}
+
+/// The device picks this URL, so only follow it back to the device itself;
+/// otherwise it could aim our request at any other host.
+fn own_url(ip: Ipv4Addr, url: &str) -> Option<reqwest::Url> {
+    let url = reqwest::Url::parse(url).ok()?;
+    (url.scheme() == "http" && url.host_str() == Some(ip.to_string().as_str())).then_some(url)
 }
 
 fn apply_description(info: &mut SsdpInfo, xml: &str) {
@@ -81,6 +85,23 @@ mod tests {
         assert_eq!(header(resp, "location").as_deref(), Some("http://10.0.0.5:80/desc.xml"));
         assert_eq!(header(resp, "server").as_deref(), Some("Linux/3 UPnP/1.0 Sonos/1"));
         assert_eq!(header(resp, "missing"), None);
+    }
+
+    #[test]
+    fn only_follows_urls_on_the_device() {
+        let ip = Ipv4Addr::new(10, 0, 0, 5);
+        assert!(own_url(ip, "http://10.0.0.5:49152/desc.xml").is_some());
+        for bad in [
+            "http://10.0.0.6/desc.xml",
+            "http://169.254.169.254/latest",
+            "http://10.0.0.5@10.0.0.6/",
+            "http://10.0.0.5.example.com/",
+            "https://10.0.0.5/desc.xml",
+            "file:///etc/passwd",
+            "not a url",
+        ] {
+            assert!(own_url(ip, bad).is_none(), "{bad}");
+        }
     }
 
     #[test]

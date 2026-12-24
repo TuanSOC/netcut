@@ -130,16 +130,18 @@ fn read_tlv(buf: &[u8], pos: &mut usize) -> Option<(u8, usize, usize)> {
     let mut start = *pos + 2;
     if len & 0x80 != 0 {
         let count = len & 0x7F;
+        // Four bytes already exceed any datagram; more would overflow `len`.
+        if count > 4 {
+            return None;
+        }
         len = 0;
         for i in 0..count {
             len = (len << 8) | *buf.get(*pos + 2 + i)? as usize;
         }
         start = *pos + 2 + count;
     }
-    if start + len > buf.len() {
-        return None;
-    }
-    *pos = start + len;
+    let end = start.checked_add(len).filter(|&end| end <= buf.len())?;
+    *pos = end;
     Some((tag, start, len))
 }
 
@@ -205,6 +207,17 @@ mod tests {
         let enc = encode_oid(&big);
         let (_, s, l) = read_tlv(&enc, &mut 0).unwrap();
         assert_eq!(decode_oid(&enc[s..s + l]).unwrap(), big.to_vec());
+    }
+
+    #[test]
+    fn rejects_oversized_lengths() {
+        // Eight 0xFF length bytes used to overflow the end offset.
+        let mut huge = vec![0x30, 0x88];
+        huge.extend([0xFF; 8]);
+        assert!(parse_response(&huge).is_none());
+        assert!(parse_response(&[0x30, 0x84, 0xFF, 0xFF, 0xFF, 0xFF]).is_none());
+        assert!(parse_response(&[0x30, 0x05, 0x02]).is_none());
+        assert_eq!(read_tlv(&[0x04, 0x81, 0x01, b'x'], &mut 0), Some((0x04, 3, 1)));
     }
 
     #[test]
