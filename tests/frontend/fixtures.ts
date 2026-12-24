@@ -4,7 +4,8 @@ export const device = (p: Partial<Device> = {}): Device => ({
   id: 1, ip: "192.168.1.5", otherIps: [], ipv6: [], mac: "DC:F8:B9:00:00:05", macRandomized: false, hostname: "printer",
   vendor: "Brother", name: null, description: "", category: "printer", trust: "unknown", groupName: null, owner: null, openPorts: [], osHint: null, onlineSince: 0,
   networkCidr: "192.168.1.0/24", method: "arp", confidence: "high", online: true, isGateway: false, isLocal: false,
-  rttMs: null, firstSeen: 0, lastSeen: 0, tags: [], ...p,
+  rttMs: null, firstSeen: 0, lastSeen: 0, tags: [],
+  model: null, enrichment: { ssdp: null, snmp: null, http: [], mdnsServices: [], scannedAt: 0 }, ...p,
 });
 export const wifi: NetworkInterface = {
   id: "wifi", index: 7, name: "Wi-Fi", description: "", kind: "wifi", up: true, mac: null,

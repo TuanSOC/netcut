@@ -1,0 +1,2 @@
+# Migration checksums are byte-sensitive: keep SQL as LF on every platform.
+*.sql text eol=lf

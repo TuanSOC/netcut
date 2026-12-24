@@ -51,7 +51,7 @@ export function DeviceSheet() {
               </TabsList>
               <TabsContent value="info" className="pt-3"><Details d={device} /></TabsContent>
               <TabsContent value="activity" className="pt-3"><DnsActivity d={device} /></TabsContent>
-              <TabsContent value="nmap" className="pt-3"><NmapPanel d={device} /></TabsContent>
+              <TabsContent value="nmap" className="pt-3 space-y-6"><NmapPanel d={device} /><EnrichPanel d={device} /></TabsContent>
               <TabsContent value="edit" className="pt-3"><EditForm d={device} /></TabsContent>
               <TabsContent value="history" className="pt-3"><History d={device} /></TabsContent>
             </Tabs>
@@ -245,6 +245,90 @@ function NmapPanel({ d }: { d: Device }) {
           {d.openPorts.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
               {d.openPorts.map((p) => <Badge key={p} variant="outline">{serviceLabel(p)}</Badge>)}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EnrichPanel({ d }: { d: Device }) {
+  const { t, lang } = useT();
+  const { busy, run } = useAction();
+  const e = d.enrichment;
+  const scan = () => run(async () => {
+    toast(t("enrich.scanning"));
+    const r = await api.deviceEnrich(d.id);
+    const found = !!r.model || !!r.enrichment.ssdp || !!r.enrichment.snmp || r.enrichment.http.length > 0;
+    if (found) toast.success(t("enrich.done"));
+    else toast.info(t("enrich.none"));
+  });
+
+  const rows: [string, string | null | undefined][] = [
+    [t("enrich.manufacturer"), e.ssdp?.manufacturer],
+    [t("enrich.model"), e.ssdp?.modelName ?? d.model],
+    [t("enrich.modelNumber"), e.ssdp?.modelNumber],
+    [t("enrich.friendlyName"), e.ssdp?.friendlyName],
+    [t("enrich.upnpServer"), e.ssdp?.server],
+    [t("enrich.snmpName"), e.snmp?.sysName],
+    [t("enrich.snmpDescr"), e.snmp?.sysDescr],
+    [t("enrich.uptime"), e.snmp?.uptime],
+  ];
+  const known = rows.filter(([, v]) => v);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3">
+        <Button size="sm" disabled={busy} onClick={() => void scan()}>
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Radar className="size-4" />}
+          {busy ? t("enrich.scanning") : t(e.scannedAt > 0 ? "enrich.rescan" : "enrich.scan")}
+        </Button>
+        {e.scannedAt > 0 && <span className="ml-auto text-xs text-muted-foreground">{dateTime(e.scannedAt, lang)}</span>}
+      </div>
+
+      {e.scannedAt === 0 ? (
+        <div className="space-y-1.5 rounded-lg border border-dashed p-4 text-sm">
+          <p className="font-medium">{t("enrich.empty")}</p>
+          <p className="text-xs text-muted-foreground">{t("enrich.emptyHint")}</p>
+        </div>
+      ) : known.length === 0 && e.http.length === 0 && e.mdnsServices.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("enrich.none")}</p>
+      ) : (
+        <div className="space-y-4">
+          {known.length > 0 && (
+            <div className="rounded-lg border">
+              <dl className="divide-y text-sm">
+                {known.map(([label, v]) => (
+                  <div key={label} className="flex gap-3 px-3 py-2">
+                    <dt className="w-32 shrink-0 text-xs text-muted-foreground">{label}</dt>
+                    <dd className="min-w-0 break-words">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
+          {e.http.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border p-3">
+              <p className="text-xs font-medium text-muted-foreground">{t("enrich.web")}</p>
+              <ul className="space-y-1 text-sm">
+                {e.http.map((b) => (
+                  <li key={b.port} className="flex items-start gap-2">
+                    <Badge variant="outline" className="shrink-0">{b.port}</Badge>
+                    <span className="min-w-0 break-words">{[b.title, b.server].filter(Boolean).join(" · ") || "—"}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {e.mdnsServices.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border p-3">
+              <p className="text-xs font-medium text-muted-foreground">{t("enrich.services")}</p>
+              <div className="flex flex-wrap gap-1">
+                {e.mdnsServices.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}
+              </div>
             </div>
           )}
         </div>

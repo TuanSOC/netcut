@@ -64,6 +64,7 @@ deviceLatency: (id: number) => call<LatencyPoint[]>("device_latency", { id }),
     call<TimelinePoint[]>("get_network_timeline", { range }),
   deviceDns: (deviceId: number, limit?: number) =>
     call<DnsQuery[]>("device_dns", { deviceId, limit: limit ?? 50 }),
+  deviceEnrich: (id: number) => call<Device>("device_enrich", { id }),
   checkUpdate: () => call<string | null>("check_update"),
   installUpdate: () => call<void>("install_update"),
   testWebhook: (url: string) => call<number>("test_webhook", { url }),

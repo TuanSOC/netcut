@@ -126,6 +126,24 @@ pub async fn timeline(pool: &SqlitePool, since: i64, bucket_ms: i64) -> AppResul
     .await?)
 }
 
+/// Stores deep-enrichment facts and the derived model label. The category is
+/// filled in only while still "unknown", never overwriting the user's choice.
+pub async fn update_enrichment(
+    pool: &SqlitePool,
+    id: i64,
+    model: Option<&str>,
+    enrichment: &crate::models::Enrichment,
+) -> AppResult<()> {
+    let json = serde_json::to_string(enrichment)?;
+    sqlx::query("UPDATE devices SET model = ?1, enrichment = ?2 WHERE id = ?3")
+        .bind(model)
+        .bind(json)
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 /// Persists open ports and optional OS/hostname findings from an Nmap scan.
 pub async fn update_nmap_findings(
     pool: &SqlitePool,

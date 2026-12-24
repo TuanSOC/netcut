@@ -18,6 +18,56 @@ pub async fn netbios_name(ip: Ipv4Addr) -> Option<String> {
     parse_nbstat(&query(ip, 137, &nbstat_query()).await?)
 }
 
+/// Bonjour service types the device advertises (e.g. `_googlecast._tcp`), from a
+/// unicast `_services._dns-sd._udp.local` PTR query. Hints at what the device is.
+pub async fn mdns_services(ip: Ipv4Addr) -> Vec<String> {
+    match query(ip, 5353, &service_enum_query()).await {
+        Some(resp) => parse_service_ptrs(&resp),
+        None => vec![],
+    }
+}
+
+fn service_enum_query() -> Vec<u8> {
+    let mut q = vec![0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+    for label in ["_services", "_dns-sd", "_udp", "local"] {
+        q.push(label.len() as u8);
+        q.extend_from_slice(label.as_bytes());
+    }
+    q.push(0);
+    q.extend_from_slice(&[0x00, 0x0C]); // PTR
+    q.extend_from_slice(&[0x80, 0x01]); // unicast reply, class IN
+    q
+}
+
+fn parse_service_ptrs(buf: &[u8]) -> Vec<String> {
+    let (Some(questions), Some(answers)) = (be16(buf, 4), be16(buf, 6)) else {
+        return vec![];
+    };
+    let mut pos = 12;
+    for _ in 0..questions {
+        match read_name(buf, pos) {
+            Some(r) => pos = r.1 + 4,
+            None => return vec![],
+        }
+    }
+    let mut out = Vec::new();
+    for _ in 0..answers.min(64) {
+        let Some(after) = read_name(buf, pos).map(|r| r.1) else { break };
+        let (Some(rtype), Some(rdlen)) = (be16(buf, after), be16(buf, after + 8)) else { break };
+        let rdata = after + 10;
+        if rtype == 12 {
+            if let Some((name, _)) = read_name(buf, rdata) {
+                let svc = name.trim_end_matches(".local").trim_end_matches('.').trim_end_matches("._udp").trim_end_matches("._tcp");
+                if !svc.is_empty() && svc.starts_with('_') && !out.iter().any(|e| e == svc) && out.len() < 24 {
+                    out.push(svc.to_string());
+                }
+            }
+        }
+        pos = rdata + rdlen;
+    }
+    out
+}
+
 async fn query(ip: Ipv4Addr, port: u16, payload: &[u8]) -> Option<Vec<u8>> {
     let sock = UdpSocket::bind("0.0.0.0:0").await.ok()?;
     sock.send_to(payload, (ip, port)).await.ok()?;

@@ -18,6 +18,16 @@ export interface Device {
   category: Category; trust: Trust; groupName: string | null; owner: string | null; openPorts: number[]; osHint: string | null; onlineSince: number; networkCidr: string; method: string;
   confidence: "high" | "medium" | "low"; online: boolean; isGateway: boolean; isLocal: boolean;
   rttMs: number | null; firstSeen: number; lastSeen: number; tags: string[];
+  model: string | null; enrichment: Enrichment;
+}
+export interface SsdpInfo {
+  server: string | null; deviceType: string | null; friendlyName: string | null;
+  manufacturer: string | null; modelName: string | null; modelNumber: string | null;
+}
+export interface SnmpInfo { sysName: string | null; sysDescr: string | null; uptime: string | null }
+export interface HttpBanner { port: number; server: string | null; title: string | null }
+export interface Enrichment {
+  ssdp: SsdpInfo | null; snmp: SnmpInfo | null; http: HttpBanner[]; mdnsServices: string[]; scannedAt: number;
 }
 export interface DeviceUpdate {
   name: string | null; description: string; category: Category; trust: Trust; groupName: string | null; owner: string | null; tags: string[];

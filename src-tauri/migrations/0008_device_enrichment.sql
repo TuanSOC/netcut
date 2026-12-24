@@ -1,0 +1,2 @@
+ALTER TABLE devices ADD COLUMN model TEXT;
+ALTER TABLE devices ADD COLUMN enrichment TEXT NOT NULL DEFAULT '{}';

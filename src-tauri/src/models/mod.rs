@@ -132,8 +132,52 @@ pub struct Device {
     pub last_seen: i64,
     /// When the device last came online (for the current online stretch).
     pub online_since: i64,
+    /// Human model label from deep enrichment (SSDP/SNMP/mDNS), if any.
+    pub model: Option<String>,
+    #[sqlx(json)]
+    pub enrichment: Enrichment,
     #[sqlx(skip)]
     pub tags: Vec<String>,
+}
+
+/// Richer device facts gathered on demand from the device itself. Every field is
+/// best-effort and absent when the device does not advertise it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Enrichment {
+    pub ssdp: Option<SsdpInfo>,
+    pub snmp: Option<SnmpInfo>,
+    pub http: Vec<HttpBanner>,
+    pub mdns_services: Vec<String>,
+    /// When these facts were last gathered (ms since epoch); 0 means never.
+    pub scanned_at: i64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SsdpInfo {
+    pub server: Option<String>,
+    pub device_type: Option<String>,
+    pub friendly_name: Option<String>,
+    pub manufacturer: Option<String>,
+    pub model_name: Option<String>,
+    pub model_number: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SnmpInfo {
+    pub sys_name: Option<String>,
+    pub sys_descr: Option<String>,
+    pub uptime: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpBanner {
+    pub port: u16,
+    pub server: Option<String>,
+    pub title: Option<String>,
 }
 
 pub const CATEGORIES: [&str; 8] = ["computer", "laptop", "smartphone", "router", "printer", "iot", "server", "unknown"];

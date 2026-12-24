@@ -389,6 +389,8 @@ mod tests {
             first_seen: 0,
             last_seen: 0,
             online_since: 0,
+            model: None,
+            enrichment: Default::default(),
             tags: vec![],
         }
     }

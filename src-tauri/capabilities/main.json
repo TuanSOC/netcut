@@ -46,6 +46,7 @@
     "allow-get-device-traffic",
     "allow-get-top-talkers",
     "allow-device-dns",
+    "allow-device-enrich",
     "allow-check-update",
     "allow-install-update",
     "allow-test-webhook",

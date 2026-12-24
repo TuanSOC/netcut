@@ -198,6 +198,7 @@ pub fn run() {
             commands::get_device_traffic,
             commands::get_top_talkers,
             commands::device_dns,
+            commands::nmap::device_enrich,
             commands::check_update,
             commands::install_update,
             commands::test_webhook,

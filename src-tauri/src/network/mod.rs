@@ -4,6 +4,7 @@
 pub mod alerts;
 pub mod arp;
 pub mod arp_frame;
+pub mod banner;
 pub mod discovery;
 pub mod dns;
 pub mod dns_capture;
@@ -15,6 +16,8 @@ pub mod names;
 pub mod nmap;
 pub mod npcap;
 pub mod ports;
+pub mod snmp;
+pub mod ssdp;
 pub mod traffic;
 pub mod wol;
 mod win;
