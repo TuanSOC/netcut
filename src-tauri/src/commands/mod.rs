@@ -276,8 +276,9 @@ pub async fn list_schedules(core: S<'_>) -> AppResult<Vec<Schedule>> {
 
 #[tauri::command]
 pub async fn add_schedule(core: S<'_>, schedule: crate::models::NewSchedule) -> AppResult<Schedule> {
-    if schedule.action != "cut" && schedule.action != "block" {
-        return Err(AppError::InvalidInput("action must be cut or block".into()));
+    // Only "cut" is enforced today; scheduled router "block" is not wired up yet.
+    if schedule.action != "cut" {
+        return Err(AppError::InvalidInput("action must be cut".into()));
     }
     if !(0..1440).contains(&schedule.start_min) || !(0..1440).contains(&schedule.end_min) {
         return Err(AppError::InvalidInput("time out of range".into()));

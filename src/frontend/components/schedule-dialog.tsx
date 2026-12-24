@@ -122,7 +122,7 @@ export function SchedulesList() {
 function AddScheduleForm({ devices, onDone }: { devices: Device[]; onDone: () => void }) {
   const { t } = useT();
   const [deviceId, setDeviceId] = useState<number>(devices[0]?.id ?? 0);
-  const [action, setAction] = useState<"cut" | "block">("cut");
+  const action = "cut" as const; // "block" (router) is not wired up yet
   const [cronDays, setCronDays] = useState(ALL_DAYS);
   const [startTime, setStartTime] = useState("22:00");
   const [endTime, setEndTime] = useState("06:00");
@@ -161,10 +161,7 @@ function AddScheduleForm({ devices, onDone }: { devices: Device[]; onDone: () =>
         </label>
         <label className="space-y-1">
           <span className="text-xs font-medium">{t("sched.action")}</span>
-          <select className="w-full rounded border px-2 py-1.5 text-sm bg-background" value={action} onChange={(e) => setAction(e.target.value as "cut" | "block")}>
-            <option value="cut">{t("sched.cut")}</option>
-            <option value="block">{t("sched.block")}</option>
-          </select>
+          <div className="w-full rounded border px-2 py-1.5 text-sm bg-muted/50 text-muted-foreground">{t("sched.cut")}</div>
         </label>
       </div>
 
