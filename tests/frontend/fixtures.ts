@@ -16,6 +16,10 @@ export const settings: Settings = {
   fullScanIntervalMins: 15, scanConcurrency: 128, scanRatePerSec: 200, scanTimeoutMs: 1000, scanRetries: 1, retentionDays: 90,
   quarantineNewDevices: false,
   portScanEnabled: true,
+  desktopNotifications: true,
+  webhookUrl: null,
+  minimizeToTray: true,
+  firstRun: false,
 };
 export const alert = (p: Partial<Alert> = {}): Alert => ({
   id: 1, at: 0, kind: "duplicate_ip", severity: "HIGH", evidence: { ip: "192.168.1.7" }, deviceId: null, acknowledged: false, ...p,

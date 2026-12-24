@@ -16,6 +16,7 @@ import { useT, type Key } from "@/i18n";
 import { dateTime, deviceName } from "@/lib/format";
 import { api } from "@/services/api";
 import { useApp } from "@/stores/app";
+import { SchedulesList } from "@/components/schedule-dialog";
 import type { AuditEntry, Policy, RouterInfo, RouterInput, RouterKind } from "@/types";
 
 const KINDS: [RouterKind, string][] = [["mikrotik", "MikroTik"], ["openwrt", "OpenWrt"], ["unifi", "UniFi"]];
@@ -29,15 +30,17 @@ export default function AccessPage() {
   const setTab = useApp((s) => s.setAccessTab);
   const router = routers.find((r) => r.networkCidr === active?.scanCidr);
   return (
-    <Tabs value={tab} onValueChange={(v) => setTab(v as "policies" | "cut" | "audit" | "router")}>
+    <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
       <TabsList>
         <TabsTrigger value="policies">{t("acc.tab.policies")}</TabsTrigger>
         <TabsTrigger value="cut">{t("cut.tab")}</TabsTrigger>
+        <TabsTrigger value="schedules">{t("sched.tab")}</TabsTrigger>
         <TabsTrigger value="audit">{t("acc.tab.audit")}</TabsTrigger>
         <TabsTrigger value="router">{t("acc.tab.router")}</TabsTrigger>
       </TabsList>
       <TabsContent value="policies" className="pt-2"><Policies router={router} onConnect={() => setTab("router")} /></TabsContent>
       <TabsContent value="cut" className="space-y-4 pt-2"><ArpCuts /></TabsContent>
+      <TabsContent value="schedules" className="pt-2"><SchedulesList /></TabsContent>
       <TabsContent value="audit" className="pt-2"><Audit /></TabsContent>
       <TabsContent value="router" className="max-w-2xl space-y-4 pt-2">
         {routers.map((r) => <RouterCard key={r.id} r={r} />)}

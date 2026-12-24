@@ -1,14 +1,16 @@
 ---
-title: "LAN Manager Pro v0.4-v0.7 Roadmap"
-description: "Full implementation roadmap from v0.4 (WoL, finalize) through v0.7 (installer, tray, release) — 4 releases, 10 phases"
+title: LAN Manager Pro v0.4-v0.7 Roadmap
+description: >-
+  Full implementation roadmap from v0.4 (WoL, finalize) through v0.7 (installer,
+  tray, release) — 4 releases, 10 phases
 status: pending
 priority: P2
-branch: "main"
+branch: main
 tags: []
 blockedBy: []
 blocks: []
-created: "2026-12-23T17:40:17.850Z"
-createdBy: "ck:plan"
+created: '2026-12-23T17:40:17.850Z'
+createdBy: 'ck:plan'
 source: skill
 ---
 
@@ -35,8 +37,8 @@ LAN Manager Pro roadmap covering 4 releases (v0.4 → v0.7), 10 implementation p
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [v0.4 WoL](./phase-01-v0-4-wol.md) | Pending |
-| 2 | [v0.4 Finalize](./phase-02-v0-4-finalize.md) | Pending |
+| 1 | [v0.4 WoL](./phase-01-v0-4-wol.md) | Completed |
+| 2 | [v0.4 Finalize](./phase-02-v0-4-finalize.md) | Completed |
 | 3 | [v0.5 Topology](./phase-03-v0-5-topology.md) | Pending |
 | 4 | [v0.5 Per-Device Traffic](./phase-04-v0-5-per-device-traffic.md) | Pending |
 | 5 | [v0.5 Timeline & Notifications](./phase-05-v0-5-timeline-notifications.md) | Pending |

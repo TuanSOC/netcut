@@ -1,8 +1,8 @@
 ---
 phase: 1
-title: "v0.4 WoL"
-status: pending
-effort: "2d"
+title: v0.4 WoL
+status: completed
+effort: 2d
 priority: P1
 dependencies: []
 ---

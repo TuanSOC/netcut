@@ -302,7 +302,16 @@ pub struct Settings {
     pub quarantine_new_devices: bool,
     /// Probe a few well-known TCP ports during a full scan to identify devices.
     pub port_scan_enabled: bool,
+    pub desktop_notifications: bool,
+    #[serde(default)]
+    pub webhook_url: Option<String>,
+    #[serde(default = "default_true")]
+    pub minimize_to_tray: bool,
+    #[serde(default = "default_true")]
+    pub first_run: bool,
 }
+
+fn default_true() -> bool { true }
 
 impl Default for Settings {
     fn default() -> Self {
@@ -321,6 +330,10 @@ impl Default for Settings {
             retention_days: 90,
             quarantine_new_devices: false,
             port_scan_enabled: true,
+            desktop_notifications: true,
+            webhook_url: None,
+            minimize_to_tray: true,
+            first_run: true,
         }
     }
 }
@@ -376,6 +389,68 @@ pub struct TrafficPoint {
 pub struct LatencyPoint {
     pub at: i64,
     pub rtt_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Schedule {
+    pub id: i64,
+    pub device_id: i64,
+    pub action: String,
+    pub cron_days: i64,
+    pub start_min: i64,
+    pub end_min: i64,
+    pub enabled: bool,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NewSchedule {
+    pub device_id: i64,
+    pub action: String,
+    pub cron_days: i64,
+    pub start_min: i64,
+    pub end_min: i64,
+}
+
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelinePoint {
+    pub at: i64,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceTraffic {
+    pub id: i64,
+    pub device_id: i64,
+    pub at: i64,
+    pub rx_delta: i64,
+    pub tx_delta: i64,
+}
+
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct TopTalker {
+    pub device_id: i64,
+    pub name: Option<String>,
+    pub ip: String,
+    pub total_rx: i64,
+    pub total_tx: i64,
+}
+
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct DnsQuery {
+    pub id: i64,
+    pub device_id: i64,
+    pub domain: String,
+    pub query_type: String,
+    pub count: i64,
+    pub first_seen: i64,
+    pub last_seen: i64,
 }
 
 #[cfg(test)]

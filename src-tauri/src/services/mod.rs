@@ -2,10 +2,12 @@
 
 pub mod access;
 pub mod cut;
+pub mod dns_monitor;
 pub mod export;
 pub mod inventory;
 pub mod monitor;
 pub mod scanner;
+pub mod scheduler;
 pub mod traffic;
 
 use std::{
@@ -38,6 +40,8 @@ pub enum AppEvent {
     AccessChanged,
     CutsChanged,
     Traffic(Vec<TrafficSample>),
+    DeviceTrafficUpdated,
+    SchedulesChanged,
 }
 
 /// Keeps services independent of Tauri.
@@ -56,6 +60,7 @@ pub struct Core {
     pub(crate) access_lock: tokio::sync::Mutex<()>,
     /// Wakes the ARP cut loop when active cuts change.
     pub cut_wake: Notify,
+    pub scheduler_wake: Notify,
     pub(crate) cut_lock: tokio::sync::Mutex<()>,
     pub(crate) active_cuts: Mutex<HashMap<i64, cut::ActiveCut>>,
     settings: RwLock<Settings>,
@@ -78,6 +83,7 @@ impl Core {
             access_wake: Notify::new(),
             access_lock: Default::default(),
             cut_wake: Notify::new(),
+            scheduler_wake: Notify::new(),
             cut_lock: Default::default(),
             active_cuts: Mutex::default(),
             settings: RwLock::new(settings),
@@ -100,9 +106,29 @@ impl Core {
     }
 
     pub async fn raise(&self, drafts: Vec<AlertDraft>) -> AppResult<()> {
+        let webhook_url = self.settings().webhook_url.clone();
         let mut c = self.pool.acquire().await?;
         for d in &drafts {
             if let Some(a) = database::alerts::insert(&mut c, d, now_ms()).await? {
+                if let Some(url) = &webhook_url {
+                    if a.severity == "CRITICAL" || a.severity == "HIGH" {
+                        let url = url.clone();
+                        let payload = serde_json::to_string(&a).unwrap_or_default();
+                        tokio::spawn(async move {
+                            let Ok(client) = reqwest::Client::builder()
+                                .timeout(std::time::Duration::from_secs(5))
+                                .build()
+                            else {
+                                return;
+                            };
+                            let _ = client.post(&url)
+                                .header("Content-Type", "application/json")
+                                .body(payload)
+                                .send()
+                                .await;
+                        });
+                    }
+                }
                 self.sink.emit(AppEvent::AlertRaised(a));
             }
         }

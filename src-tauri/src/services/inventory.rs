@@ -228,6 +228,7 @@ async fn upsert(
             is_local,
         )
         .map(String::from)
+        .or_else(|| vendor.and_then(crate::utils::oui::category_from_vendor).map(String::from))
         .or_else(|| old.as_ref().map(|o| o.category.clone()))
         .unwrap_or_else(|| "unknown".into()),
     };

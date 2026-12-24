@@ -23,6 +23,7 @@ beforeEach(() => {
     get_settings: settings, list_interfaces: { interfaces: [wifi], activeId: "wifi" }, list_devices: [], list_alerts: [],
     list_scans: [], scan_progress: null, live_traffic: [], app_info: { version: "0", dataDir: "C:\\data" }, start_scan: "s1", list_routers: [], list_access: [], list_audit: [], device_latency: [], device_history: [],
     cut_status: { installed: true, version: "Npcap 1.80", elevated: true }, list_cuts: [],
+    get_network_timeline: [], get_top_talkers: [], check_update: null,
     nmap_status: { installed: true, version: "Nmap version 7.99", path: "C:\\Program Files (x86)\\Nmap\\nmap.exe" },
   };
   ipc.invoke.mockImplementation(async (cmd: string) => {
@@ -102,7 +103,7 @@ it("adds live alerts and opens every page", async () => {
   act(() => ipc.handlers["alert:new"]({ payload: alert() }));
   await nav(/Cảnh báo/);
   expect((await screen.findAllByText("Trùng địa chỉ IP")).length).toBeGreaterThan(0);
-  for (const [name, text] of [[/Sơ đồ/, /chỉ được vẽ khi đã xác minh/], [/Lưu lượng/, "Nguồn dữ liệu"], [/Lịch sử/, "Chưa có lần quét nào."], [/Cài đặt/, "C:\\data"]] as const) {
+  for (const [name, text] of [[/Sơ đồ/, /Kéo thả thiết bị/], [/Lưu lượng/, "Nguồn dữ liệu"], [/Lịch sử/, "Chưa có lần quét nào."], [/Cài đặt/, "C:\\data"]] as const) {
     await nav(name);
     expect(await screen.findByText(text)).toBeVisible();
   }

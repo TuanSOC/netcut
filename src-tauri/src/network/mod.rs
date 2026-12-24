@@ -6,6 +6,7 @@ pub mod arp;
 pub mod arp_frame;
 pub mod discovery;
 pub mod dns;
+pub mod dns_capture;
 pub mod icmp;
 pub mod identify;
 pub mod interface;

@@ -44,6 +44,10 @@ export interface Settings {
   scanRatePerSec: number; scanTimeoutMs: number; scanRetries: number; retentionDays: number;
   quarantineNewDevices: boolean;
   portScanEnabled: boolean;
+  desktopNotifications: boolean;
+  webhookUrl: string | null;
+  minimizeToTray: boolean;
+  firstRun: boolean;
 }
 export interface TrafficPoint { at: number; rxBps: number; txBps: number }
 export interface TrafficSample extends TrafficPoint {
@@ -89,5 +93,20 @@ export interface NmapResult {
   ports: NmapPort[]; osMatches: NmapOsMatch[]; elapsedMs: number; scannedAt: number;
 }
 export interface WolResult { sent: boolean; cameOnline: boolean; elapsedMs: number | null }
+export interface TimelinePoint { at: number; count: number }
+export interface DeviceTraffic { id: number; deviceId: number; at: number; rxDelta: number; txDelta: number }
+export interface TopTalker { deviceId: number; name: string | null; ip: string; totalRx: number; totalTx: number }
+export interface Schedule {
+  id: number; deviceId: number; action: "cut" | "block"; cronDays: number;
+  startMin: number; endMin: number; enabled: boolean; createdAt: number;
+}
+export interface NewSchedule {
+  deviceId: number; action: "cut" | "block"; cronDays: number; startMin: number; endMin: number;
+}
+export interface DnsQuery {
+  id: number; deviceId: number; domain: string; queryType: string;
+  count: number; firstSeen: number; lastSeen: number;
+}
+export interface WebhookTestResult { status: number }
 export type ExportKind = "csv" | "json" | "backup";
 export interface AppError { code: string; message: string }

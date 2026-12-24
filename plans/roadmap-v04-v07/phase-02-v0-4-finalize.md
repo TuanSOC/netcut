@@ -1,10 +1,11 @@
 ---
 phase: 2
-title: "v0.4 Finalize"
-status: pending
-effort: "1d"
+title: v0.4 Finalize
+status: completed
+effort: 1d
 priority: P1
-dependencies: [1]
+dependencies:
+  - 1
 ---
 
 # Phase 2: v0.4 — Finalize Release

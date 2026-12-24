@@ -15,6 +15,13 @@ pub use http::{fingerprint, parse_base_url};
 
 use crate::utils::{error::AppResult, mac::MacAddr};
 
+#[derive(Debug, Clone)]
+pub struct ClientTraffic {
+    pub mac: MacAddr,
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RouterKind {
@@ -53,6 +60,10 @@ pub trait Router: Send + Sync {
     async fn blocked(&self) -> AppResult<HashSet<MacAddr>>;
     /// Requests changes. Success is not proof: callers check with `blocked`.
     async fn apply(&self, changes: &[(MacAddr, bool)]) -> AppResult<()>;
+    /// Per-client traffic counters. Returns empty if the router doesn't support it.
+    async fn client_traffic(&self) -> AppResult<Vec<ClientTraffic>> {
+        Ok(vec![])
+    }
 }
 
 pub fn connect(c: Connection) -> AppResult<Arc<dyn Router>> {

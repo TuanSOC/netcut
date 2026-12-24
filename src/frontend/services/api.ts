@@ -1,8 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
-  Access, Alert, AppError, AuditEntry, CutInfo, LatencyPoint, NmapProfile, NmapResult, NmapStatus, PcapStatus, Policy, RouterInfo, RouterInput, AppInfo, Device, DeviceEvent, DeviceUpdate, ExportKind, InterfaceList,
-  ScanProgress, ScanRequest, ScanSession, Settings, TrafficPoint, TrafficSample, WolResult,
+  Access, Alert, AppError, AuditEntry, CutInfo, DeviceTraffic, DnsQuery, LatencyPoint, NewSchedule, NmapProfile, NmapResult, NmapStatus, PcapStatus, Policy, RouterInfo, RouterInput, AppInfo, Device, DeviceEvent, DeviceUpdate, ExportKind, InterfaceList,
+  ScanProgress, ScanRequest, ScanSession, Schedule, Settings, TimelinePoint, TopTalker, TrafficPoint, TrafficSample, WolResult,
 } from "@/types";
 
 /** Every rejection reaches callers as { code, message }. */
@@ -56,6 +56,21 @@ deviceLatency: (id: number) => call<LatencyPoint[]>("device_latency", { id }),
     call<NmapResult>("nmap_scan_device", { id, profile }),
   exportData: (kind: ExportKind) => call<string | null>("export_data", { kind }),
   wakeDevice: (id: number) => call<WolResult>("wake_device", { id }),
+  getDeviceTraffic: (deviceId: number, hours: number) =>
+    call<DeviceTraffic[]>("get_device_traffic", { deviceId, hours }),
+  getTopTalkers: (hours: number, limit: number) =>
+    call<TopTalker[]>("get_top_talkers", { hours, limit }),
+  getNetworkTimeline: (range: string) =>
+    call<TimelinePoint[]>("get_network_timeline", { range }),
+  deviceDns: (deviceId: number, limit?: number) =>
+    call<DnsQuery[]>("device_dns", { deviceId, limit: limit ?? 50 }),
+  checkUpdate: () => call<string | null>("check_update"),
+  installUpdate: () => call<void>("install_update"),
+  testWebhook: (url: string) => call<number>("test_webhook", { url }),
+  listSchedules: () => call<Schedule[]>("list_schedules"),
+  addSchedule: (schedule: NewSchedule) => call<Schedule>("add_schedule", { schedule }),
+  toggleSchedule: (id: number, enabled: boolean) => call<void>("toggle_schedule", { id, enabled }),
+  deleteSchedule: (id: number) => call<void>("delete_schedule", { id }),
 };
 
 interface Events {
@@ -67,6 +82,8 @@ interface Events {
   "access:changed": null;
   "cuts:changed": null;
   "traffic:sample": TrafficSample[];
+  "device-traffic:updated": null;
+  "schedules:changed": null;
 }
 
 export function on<K extends keyof Events>(name: K, fn: (payload: Events[K]) => void): Promise<UnlistenFn> {

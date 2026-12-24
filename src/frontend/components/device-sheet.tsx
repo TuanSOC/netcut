@@ -16,10 +16,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/use-action";
 import { errorText, useT, type Key } from "@/i18n";
+import { categoryColor, domainToApp } from "@/lib/domain-apps";
 import { dateTime, deviceName, duration, relative, serviceLabel } from "@/lib/format";
 import { api, toAppError } from "@/services/api";
 import { useApp } from "@/stores/app";
-import { CATEGORIES, TRUST, type AppError, type Category, type Device, type DeviceEvent, type NmapProfile, type Trust } from "@/types";
+import { CATEGORIES, TRUST, type AppError, type Category, type Device, type DeviceEvent, type DnsQuery, type NmapProfile, type Trust } from "@/types";
 
 export function DeviceSheet() {
   const { t } = useT();
@@ -43,11 +44,13 @@ export function DeviceSheet() {
             <Tabs defaultValue="info" className="p-4" key={id}>
               <TabsList className="w-full">
                 <TabsTrigger value="info">{t("dev.info")}</TabsTrigger>
+                <TabsTrigger value="activity">{t("dev.activity")}</TabsTrigger>
                 <TabsTrigger value="nmap">{t("nmap.tab")}</TabsTrigger>
                 <TabsTrigger value="edit">{t("dev.edit")}</TabsTrigger>
                 <TabsTrigger value="history">{t("dev.history")}</TabsTrigger>
               </TabsList>
               <TabsContent value="info" className="pt-3"><Details d={device} /></TabsContent>
+              <TabsContent value="activity" className="pt-3"><DnsActivity d={device} /></TabsContent>
               <TabsContent value="nmap" className="pt-3"><NmapPanel d={device} /></TabsContent>
               <TabsContent value="edit" className="pt-3"><EditForm d={device} /></TabsContent>
               <TabsContent value="history" className="pt-3"><History d={device} /></TabsContent>
@@ -309,6 +312,102 @@ export function Field({ id, label, hint, children }: { id: string; label: string
       <Label htmlFor={id}>{label}</Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+function DnsActivity({ d }: { d: Device }) {
+  const { t, lang } = useT();
+  const [queries, setQueries] = useState<DnsQuery[] | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.deviceDns(d.id, 100).then((q) => live && setQueries(q), (e) => live && setError(toAppError(e)));
+    return () => { live = false; };
+  }, [d.id]);
+
+  if (error) return <p className="text-critical">{errorText(t, error)}</p>;
+  if (!queries) return <Skeleton className="h-24 w-full" />;
+
+  // Group by detected app
+  const appMap = new Map<string, { count: number; domains: string[]; category: string; lastSeen: number }>();
+  const unknownDomains: DnsQuery[] = [];
+  for (const q of queries) {
+    const app = domainToApp(q.domain);
+    if (app) {
+      const existing = appMap.get(app.name);
+      if (existing) {
+        existing.count += q.count;
+        if (!existing.domains.includes(q.domain)) existing.domains.push(q.domain);
+        if (q.lastSeen > existing.lastSeen) existing.lastSeen = q.lastSeen;
+      } else {
+        appMap.set(app.name, { count: q.count, domains: [q.domain], category: app.category, lastSeen: q.lastSeen });
+      }
+    } else {
+      unknownDomains.push(q);
+    }
+  }
+  const apps = [...appMap.entries()].sort((a, b) => b[1].lastSeen - a[1].lastSeen);
+
+  if (queries.length === 0) {
+    return (
+      <div className="space-y-2 text-center py-4">
+        <p className="text-muted-foreground">{t("dns.empty")}</p>
+        <p className="text-xs text-muted-foreground">{t("dns.emptyHint")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {apps.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-xs font-medium text-muted-foreground uppercase">{t("dns.apps")}</h4>
+          <div className="grid gap-2">
+            {apps.map(([name, info]) => (
+              <div key={name} className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-sm">{name}</span>
+                    <Badge variant="outline" className={`text-[10px] ${categoryColor(info.category)}`}>{info.category}</Badge>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground truncate">{info.domains.slice(0, 3).join(", ")}{info.domains.length > 3 ? ` +${info.domains.length - 3}` : ""}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-mono">{info.count}×</span>
+                  <p className="text-[10px] text-muted-foreground">{relative(info.lastSeen, lang)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {unknownDomains.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-xs font-medium text-muted-foreground uppercase">{t("dns.domains")}</h4>
+          <div className="rounded-md border overflow-auto max-h-48">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/50 text-left sticky top-0">
+                <tr>
+                  <th className="px-2 py-1.5 font-medium">{t("dns.domain")}</th>
+                  <th className="px-2 py-1.5 font-medium text-right">{t("dns.hits")}</th>
+                  <th className="px-2 py-1.5 font-medium text-right">{t("dns.lastSeen")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unknownDomains.slice(0, 30).map((q) => (
+                  <tr key={q.id} className="border-t">
+                    <td className="px-2 py-1 font-mono truncate max-w-[200px]">{q.domain}</td>
+                    <td className="px-2 py-1 text-right">{q.count}</td>
+                    <td className="px-2 py-1 text-right text-muted-foreground">{relative(q.lastSeen, lang)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

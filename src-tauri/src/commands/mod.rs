@@ -171,6 +171,35 @@ pub async fn export_data(app: AppHandle, core: S<'_>, kind: ExportKind) -> AppRe
 }
 
 #[tauri::command]
+pub async fn get_network_timeline(core: S<'_>, range: String) -> AppResult<Vec<crate::models::TimelinePoint>> {
+    let now = now_ms();
+    let (since, bucket_ms) = match range.as_str() {
+        "7d" => (now - 7 * 24 * 3600_000, 3600_000_i64),
+        "30d" => (now - 30 * 24 * 3600_000, 24 * 3600_000_i64),
+        _ => (now - 24 * 3600_000, 3600_000_i64), // "24h" default
+    };
+    database::devices::timeline(&core.pool, since, bucket_ms).await
+}
+
+#[tauri::command]
+pub async fn get_device_traffic(core: S<'_>, device_id: i64, hours: u32) -> AppResult<Vec<DeviceTraffic>> {
+    if !(1..=24 * 30).contains(&hours) {
+        return Err(AppError::InvalidInput("hours".into()));
+    }
+    let since = now_ms() - i64::from(hours) * 3_600_000;
+    database::traffic::query_device(&core.pool, device_id, since).await
+}
+
+#[tauri::command]
+pub async fn get_top_talkers(core: S<'_>, hours: u32, limit: u32) -> AppResult<Vec<crate::models::TopTalker>> {
+    if !(1..=24 * 30).contains(&hours) {
+        return Err(AppError::InvalidInput("hours".into()));
+    }
+    let since = now_ms() - i64::from(hours) * 3_600_000;
+    database::traffic::top_talkers(&core.pool, since, i64::from(limit.min(50))).await
+}
+
+#[tauri::command]
 pub async fn wake_device(core: S<'_>, id: i64) -> AppResult<wol::WolResult> {
     let devices = database::devices::list(&core.pool).await?;
     let device = devices.into_iter().find(|d| d.id == id).ok_or_else(|| AppError::NotFound("device".into()))?;
@@ -184,4 +213,93 @@ pub async fn wake_device(core: S<'_>, id: i64) -> AppResult<wol::WolResult> {
     let mac: MacAddr = mac_str.parse().map_err(|_| AppError::WolNoMac)?;
     let ip: std::net::Ipv4Addr = device.ip.parse().map_err(|_| AppError::InvalidInput("bad IP".into()))?;
     wol::wake_and_verify(mac.0, ip, 30).await
+}
+
+// --- Update ---
+
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> AppResult<Option<String>> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| AppError::Internal(e.to_string()))?;
+    match updater.check().await {
+        Ok(Some(update)) => Ok(Some(update.version.clone())),
+        Ok(None) => Ok(None),
+        Err(_) => Ok(None),
+    }
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> AppResult<()> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| AppError::Internal(e.to_string()))?;
+    if let Ok(Some(update)) = updater.check().await {
+        update.download_and_install(|_, _| {}, || {}).await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+    }
+    Ok(())
+}
+
+// --- Webhook ---
+
+#[tauri::command]
+pub async fn test_webhook(url: String) -> AppResult<u16> {
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err(AppError::InvalidInput("URL must start with http:// or https://".into()));
+    }
+    let payload = serde_json::json!({
+        "id": 0, "deviceId": null, "severity": "info", "kind": "test",
+        "title": "LAN Manager Pro webhook test",
+        "message": "If you see this, your webhook is configured correctly.",
+        "createdAt": chrono::Local::now().to_rfc3339()
+    });
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build()
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let resp = client.post(&url).header("Content-Type", "application/json")
+        .body(payload.to_string()).send().await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(resp.status().as_u16())
+}
+
+// --- DNS ---
+
+#[tauri::command]
+pub async fn device_dns(core: S<'_>, device_id: i64, limit: Option<i64>) -> AppResult<Vec<crate::models::DnsQuery>> {
+    database::dns::top_domains(&core.pool, device_id, limit.unwrap_or(50)).await
+}
+
+// --- Schedules ---
+
+#[tauri::command]
+pub async fn list_schedules(core: S<'_>) -> AppResult<Vec<Schedule>> {
+    database::schedules::list(&core.pool).await
+}
+
+#[tauri::command]
+pub async fn add_schedule(core: S<'_>, schedule: crate::models::NewSchedule) -> AppResult<Schedule> {
+    if schedule.action != "cut" && schedule.action != "block" {
+        return Err(AppError::InvalidInput("action must be cut or block".into()));
+    }
+    if !(0..1440).contains(&schedule.start_min) || !(0..1440).contains(&schedule.end_min) {
+        return Err(AppError::InvalidInput("time out of range".into()));
+    }
+    let result = database::schedules::insert(&core.pool, &schedule, now_ms()).await?;
+    core.sink.emit(services::AppEvent::SchedulesChanged);
+    core.scheduler_wake.notify_one();
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn toggle_schedule(core: S<'_>, id: i64, enabled: bool) -> AppResult<()> {
+    database::schedules::update_enabled(&core.pool, id, enabled).await?;
+    core.sink.emit(services::AppEvent::SchedulesChanged);
+    core.scheduler_wake.notify_one();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn delete_schedule(core: S<'_>, id: i64) -> AppResult<()> {
+    database::schedules::delete(&core.pool, id).await?;
+    core.sink.emit(services::AppEvent::SchedulesChanged);
+    core.scheduler_wake.notify_one();
+    Ok(())
 }

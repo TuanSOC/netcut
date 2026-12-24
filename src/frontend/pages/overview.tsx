@@ -1,5 +1,7 @@
 import { Radar, Unplug } from "lucide-react";
 import { AddressMap } from "@/components/address-map";
+import { NetworkTimeline } from "@/components/network-timeline";
+import { TopTalkers } from "@/components/top-talkers";
 import { CATEGORY_ICON, Empty, Fields, Mono, Panel, SeverityTag, StatusDot } from "@/components/common";
 import { ScanButton, ScanStatus } from "@/components/scan-controls";
 import { TrafficChart, TrafficLegend } from "@/components/traffic-chart";
@@ -59,7 +61,9 @@ export default function Overview() {
           {samples.length > 1 ? <TrafficChart points={samples} height={180} /> : <p className="py-16 text-center text-muted-foreground">{t("traffic.collecting")}</p>}
         </div>
       </Panel>
+      <div className="col-span-3"><NetworkTimeline /></div>
       <div className="space-y-4">
+        <TopTalkers />
         <Panel title={t("overview.recentAlerts")} action={viewAll("alerts")}>
           {alerts.length === 0 ? <p className="p-4 text-muted-foreground">{t("overview.noAlerts")}</p> : (
             <ul className="divide-y">{alerts.slice(0, 4).map((a) => (

@@ -56,14 +56,18 @@ export const en: Record<keyof typeof vi, string> = {
   "topo.segment": "Same network segment", "topo.segmentHint": "Answered ARP, so certainly on the same layer 2 network as this computer.",
   "topo.routed": "Outside the segment", "topo.routedHint": "Answered ping only; may be behind a router or VPN.",
   "topo.route": "Windows default route", "topo.note": "Lines are drawn only when verified. Real cables and switch ports cannot be seen from a computer, so they are not drawn.",
+  "topo.graphHint": "Drag devices to rearrange. Scroll to zoom. Click a device to see details.",
   "topo.showOffline": "Show offline devices", "topo.empty": "Scan the network to build the map.",
 
   "traffic.source": "Data sources", "traffic.local": "This computer", "traffic.localText": "Adapter counters provided by Windows.",
   "traffic.router": "Router total", "traffic.device": "Per device", "traffic.unavailable": "Not available",
   "traffic.unavailableText": "Needs an authorized source such as the router's API. This version does not support one and does not estimate figures.",
   "traffic.down": "Download", "traffic.up": "Upload", "traffic.util": "Link utilization", "traffic.received": "Received", "traffic.sent": "Sent",
-  "traffic.packets": "{count} packets", "traffic.sinceBoot": "Since the adapter started", "traffic.live": "5 minutes", "traffic.1h": "1 hour", "traffic.24h": "24 hours", "traffic.7d": "7 days",
+  "traffic.packets": "{count} packets", "traffic.sinceBoot": "Since the adapter started", "traffic.live": "5 minutes", "traffic.1h": "1 hour", "traffic.24h": "24 hours", "traffic.7d": "7 days", "traffic.30d": "30 days",
   "traffic.empty": "Not enough data for this period yet. One point is stored per minute.", "traffic.collecting": "Sampling", "traffic.chart": "Throughput chart", "traffic.table": "Data table", "traffic.time": "Time",
+  "traffic.topTalkers": "Top bandwidth consumers", "traffic.noRouter": "Connect a router to see per-device traffic.", "traffic.perDevice": "Device traffic", "traffic.noData": "No traffic data for this device yet.",
+  "timeline.title": "Network activity", "timeline.devicesOnline": "Devices online",
+  "notif.title": "Notifications", "notif.desc": "Show Windows notifications for critical alerts.",
 
   "alerts.empty": "No alerts", "alerts.emptyHint": "Alerts appear when a new device joins, an IP is duplicated or the gateway's MAC changes.",
   "alerts.ack": "Mark as read", "alerts.ackAll": "Mark all as read", "alerts.showAcked": "Include read alerts", "alerts.evidence": "Evidence", "alerts.openDevice": "View device",
@@ -245,6 +249,37 @@ export const en: Record<keyof typeof vi, string> = {
   "nmap.profile.quick": "Quick",
   "nmap.profile.deep": "Deep",
   "nmap.portsCount": "{count} ports",
+
+  "sched.title": "Schedules", "sched.empty": "No schedules yet.", "sched.emptyHint": "Add a schedule to automate cut/block actions on a timer.",
+  "sched.add": "Add Schedule", "sched.action": "Action", "sched.cut": "ARP Cut", "sched.block": "Block",
+  "sched.days": "Days", "sched.time": "Time", "sched.device": "Device", "sched.enabled": "Enabled",
+  "sched.mon": "Mon", "sched.tue": "Tue", "sched.wed": "Wed", "sched.thu": "Thu", "sched.fri": "Fri", "sched.sat": "Sat", "sched.sun": "Sun",
+  "sched.everyDay": "Every day", "sched.weekdays": "Weekdays", "sched.weekends": "Weekends",
+  "sched.overnight": "Overnight", "sched.delete": "Delete", "sched.deleteConfirm": "Delete this schedule?",
+  "sched.tab": "Schedules",
+
+  "webhook.title": "Webhook", "webhook.url": "Webhook URL",
+  "webhook.placeholder": "https://hooks.slack.com/services/...",
+  "webhook.help": "POST critical/high alerts to this URL.",
+  "webhook.test": "Test", "webhook.testing": "Sending...",
+  "webhook.ok": "Webhook responded successfully (HTTP {code})",
+  "webhook.fail": "Webhook failed: {error}",
+
+  "update.available": "Version {version} is available", "update.install": "Update now", "update.later": "Later",
+  "update.downloading": "Downloading...", "update.restarting": "Restarting...",
+
+  "wizard.title": "Welcome to LAN Manager Pro", "wizard.desc": "Let's set up your network monitoring in a few quick steps.",
+  "wizard.selectAdapter": "Select your network adapter", "wizard.getStarted": "Get Started", "wizard.skip": "Skip setup",
+  "wizard.scanTitle": "Discovering Your Network", "wizard.scanDesc": "Scan to find devices on your network.",
+  "wizard.doneTitle": "All Set!", "wizard.doneDesc": "You're ready to go. Explore the features in the sidebar.",
+  "wizard.finish": "Start Using",
+
+  "set.minimizeToTray": "Minimize to system tray", "set.minimizeToTrayDesc": "Keep the app running in the background when you close the window.",
+
+  "dev.activity": "Activity",
+  "dns.empty": "No DNS data yet", "dns.emptyHint": "Data will appear when the device accesses the network (requires Npcap + Admin).",
+  "dns.apps": "Detected Apps", "dns.domains": "Other Domains",
+  "dns.domain": "Domain", "dns.hits": "Hits", "dns.lastSeen": "Last Seen",
 
   "wol.wake": "Wake Device",
   "wol.waking": "Sending wake packet…",

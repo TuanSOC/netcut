@@ -64,6 +64,10 @@ export default function SettingsPage() {
             </Select>
           </Field>
         </div>
+        <div className="flex items-center justify-between gap-4 p-4 border-t">
+          <div><Label htmlFor="tray">{t("set.minimizeToTray")}</Label><p className="text-xs text-muted-foreground">{t("set.minimizeToTrayDesc")}</p></div>
+          <Switch id="tray" checked={settings.minimizeToTray} onCheckedChange={(v) => run(() => save({ minimizeToTray: v }))} />
+        </div>
       </Panel>
       <Panel title={t("set.monitor")}>
         <div className="space-y-4 p-4">
@@ -76,6 +80,26 @@ export default function SettingsPage() {
             <Switch id="quar" checked={settings.quarantineNewDevices} onCheckedChange={(v) => run(() => save({ quarantineNewDevices: v }))} />
           </div>
           <div className="grid grid-cols-3 items-end gap-4">{(["pollIntervalSecs", "offlineAfterMisses", "fullScanIntervalMins"] as const).map(num)}</div>
+        </div>
+      </Panel>
+      <Panel title={t("notif.title")}>
+        <div className="flex items-center justify-between gap-4 p-4">
+          <div><Label htmlFor="notif">{t("notif.title")}</Label><p className="text-xs text-muted-foreground">{t("notif.desc")}</p></div>
+          <Switch id="notif" checked={settings.desktopNotifications} onCheckedChange={(v) => run(() => save({ desktopNotifications: v }))} />
+        </div>
+      </Panel>
+      <Panel title={t("webhook.title")}>
+        <div className="space-y-3 p-4">
+          <div>
+            <Label htmlFor="webhook-url">{t("webhook.url")}</Label>
+            <p className="text-xs text-muted-foreground">{t("webhook.help")}</p>
+          </div>
+          <div className="flex gap-2">
+            <Input id="webhook-url" placeholder={t("webhook.placeholder")}
+              value={settings.webhookUrl ?? ""}
+              onChange={(e) => run(() => save({ webhookUrl: e.target.value || null }))} />
+            <WebhookTest url={settings.webhookUrl} />
+          </div>
         </div>
       </Panel>
       <Panel title={t("set.scan")}>
@@ -111,5 +135,26 @@ export default function SettingsPage() {
       </Panel>
       <Button type="submit" disabled={busy || !dirty || !KEYS.every(valid)}>{t("common.save")}</Button>
     </form>
+  );
+}
+
+function WebhookTest({ url }: { url: string | null }) {
+  const { t } = useT();
+  const [testing, setTesting] = useState(false);
+  if (!url) return null;
+  return (
+    <Button type="button" variant="outline" size="sm" disabled={testing} onClick={async () => {
+      setTesting(true);
+      try {
+        const code = await api.testWebhook(url);
+        toast.success(t("webhook.ok", { code }));
+      } catch (e) {
+        toast.error(t("webhook.fail", { error: String(e) }));
+      } finally {
+        setTesting(false);
+      }
+    }}>
+      {testing ? t("webhook.testing") : t("webhook.test")}
+    </Button>
   );
 }

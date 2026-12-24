@@ -40,6 +40,19 @@
     "allow-restore-devices",
     "allow-restore-all-cuts",
     "allow-nmap-status",
-    "allow-nmap-scan-device"
+    "allow-nmap-scan-device",
+    "allow-wake-device",
+    "allow-get-network-timeline",
+    "allow-get-device-traffic",
+    "allow-get-top-talkers",
+    "allow-device-dns",
+    "allow-check-update",
+    "allow-install-update",
+    "allow-test-webhook",
+    "allow-list-schedules",
+    "allow-add-schedule",
+    "allow-toggle-schedule",
+    "allow-delete-schedule",
+    "notification:default"
   ]
 }

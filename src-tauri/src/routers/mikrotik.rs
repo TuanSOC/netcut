@@ -1,7 +1,7 @@
 //! RouterOS 7 REST API. Blocks live in the raw table, which the router checks
 //! before connection tracking and FastTrack, so open connections stop as well.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use async_trait::async_trait;
 use reqwest::{Client, Method, StatusCode};
@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 
 use super::{
     http::{check, net, pinned_client},
-    Connection, Router,
+    ClientTraffic, Connection, Router,
 };
 use crate::utils::{
     error::{AppError, AppResult},
@@ -117,6 +117,49 @@ impl Router for Mikrotik {
             }
         }
         Ok(())
+    }
+
+    async fn client_traffic(&self) -> AppResult<Vec<ClientTraffic>> {
+        // Take a snapshot of IP accounting counters.
+        let snap = self.send(Method::POST, "ip/accounting/snapshot/take", None).await;
+        if snap.is_err() || snap.as_ref().is_ok_and(|r| r.status() == StatusCode::NOT_FOUND) {
+            tracing::debug!("MikroTik: IP accounting not available");
+            return Ok(vec![]);
+        }
+        let entries: Vec<Value> = match self.send(Method::GET, "ip/accounting/snapshot", None).await {
+            Ok(r) if r.status().is_success() => r.json().await.unwrap_or_default(),
+            _ => return Ok(vec![]),
+        };
+        // Build IP→MAC map from ARP table.
+        let arp_list: Vec<Value> = match self.send(Method::GET, "ip/arp", None).await {
+            Ok(r) if r.status().is_success() => r.json().await.unwrap_or_default(),
+            _ => return Ok(vec![]),
+        };
+        let ip_to_mac: HashMap<String, MacAddr> = arp_list
+            .iter()
+            .filter_map(|v| {
+                let ip = v["address"].as_str()?.to_string();
+                let mac: MacAddr = v["mac-address"].as_str()?.parse().ok()?;
+                Some((ip, mac))
+            })
+            .collect();
+        // Aggregate per MAC.
+        let mut by_mac: HashMap<MacAddr, (u64, u64)> = HashMap::new();
+        for e in &entries {
+            let src = e["src-address"].as_str().unwrap_or_default();
+            let dst = e["dst-address"].as_str().unwrap_or_default();
+            let bytes: u64 = e["bytes"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+            if let Some(&mac) = ip_to_mac.get(src) {
+                by_mac.entry(mac).or_default().1 += bytes; // tx
+            }
+            if let Some(&mac) = ip_to_mac.get(dst) {
+                by_mac.entry(mac).or_default().0 += bytes; // rx
+            }
+        }
+        Ok(by_mac
+            .into_iter()
+            .map(|(mac, (rx, tx))| ClientTraffic { mac, rx_bytes: rx, tx_bytes: tx })
+            .collect())
     }
 }
 

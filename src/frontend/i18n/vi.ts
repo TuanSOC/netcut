@@ -54,14 +54,18 @@ export const vi = {
   "topo.segment": "Cùng phân đoạn mạng", "topo.segmentHint": "Đã trả lời ARP nên chắc chắn cùng mạng lớp 2 với máy này.",
   "topo.routed": "Ngoài phân đoạn", "topo.routedHint": "Chỉ trả lời ping, có thể nằm sau router hoặc VPN.",
   "topo.route": "Tuyến mặc định của Windows", "topo.note": "Đường nối chỉ được vẽ khi đã xác minh. Cáp và cổng switch thật không thể biết từ máy tính, nên không được vẽ ra.",
+  "topo.graphHint": "Kéo thả thiết bị để sắp xếp. Cuộn để phóng to/thu nhỏ. Bấm vào thiết bị để xem chi tiết.",
   "topo.showOffline": "Hiện thiết bị ngoại tuyến", "topo.empty": "Quét mạng để dựng sơ đồ.",
 
   "traffic.source": "Nguồn dữ liệu", "traffic.local": "Máy tính này", "traffic.localText": "Bộ đếm của card mạng do Windows cung cấp.",
   "traffic.router": "Tổng lưu lượng từ router", "traffic.device": "Theo từng thiết bị", "traffic.unavailable": "Không khả dụng",
   "traffic.unavailableText": "Cần nguồn dữ liệu được cấp quyền, ví dụ API của router. Phiên bản này chưa hỗ trợ và không ước lượng số liệu.",
   "traffic.down": "Tải xuống", "traffic.up": "Tải lên", "traffic.util": "Mức sử dụng liên kết", "traffic.received": "Đã nhận", "traffic.sent": "Đã gửi",
-  "traffic.packets": "{count} gói tin", "traffic.sinceBoot": "Tính từ khi card mạng khởi động", "traffic.live": "5 phút", "traffic.1h": "1 giờ", "traffic.24h": "24 giờ", "traffic.7d": "7 ngày",
+  "traffic.packets": "{count} gói tin", "traffic.sinceBoot": "Tính từ khi card mạng khởi động", "traffic.live": "5 phút", "traffic.1h": "1 giờ", "traffic.24h": "24 giờ", "traffic.7d": "7 ngày", "traffic.30d": "30 ngày",
   "traffic.empty": "Chưa đủ dữ liệu cho khoảng thời gian này. Mỗi phút được lưu một điểm.", "traffic.collecting": "Đang lấy mẫu", "traffic.chart": "Biểu đồ băng thông", "traffic.table": "Bảng số liệu", "traffic.time": "Thời gian",
+  "traffic.topTalkers": "Thiết bị dùng nhiều băng thông", "traffic.noRouter": "Kết nối router để xem lưu lượng theo thiết bị.", "traffic.perDevice": "Lưu lượng thiết bị", "traffic.noData": "Chưa có dữ liệu lưu lượng cho thiết bị này.",
+  "timeline.title": "Hoạt động mạng", "timeline.devicesOnline": "Thiết bị trực tuyến",
+  "notif.title": "Thông báo", "notif.desc": "Hiện thông báo Windows khi có cảnh báo nghiêm trọng.",
 
   "alerts.empty": "Không có cảnh báo", "alerts.emptyHint": "Cảnh báo xuất hiện khi có thiết bị mới, IP trùng, hoặc MAC của gateway thay đổi.",
   "alerts.ack": "Đã xem", "alerts.ackAll": "Đánh dấu tất cả đã xem", "alerts.showAcked": "Hiện cả cảnh báo đã xem", "alerts.evidence": "Bằng chứng", "alerts.openDevice": "Xem thiết bị",
@@ -243,6 +247,37 @@ export const vi = {
   "nmap.profile.quick": "nhanh",
   "nmap.profile.deep": "sâu",
   "nmap.portsCount": "{count} cổng",
+
+  "sched.title": "Lịch hẹn", "sched.empty": "Chưa có lịch hẹn.", "sched.emptyHint": "Thêm lịch để tự động cắt/chặn thiết bị theo thời gian.",
+  "sched.add": "Thêm lịch", "sched.action": "Hành động", "sched.cut": "Cắt mạng", "sched.block": "Chặn",
+  "sched.days": "Ngày", "sched.time": "Thời gian", "sched.device": "Thiết bị", "sched.enabled": "Bật",
+  "sched.mon": "T2", "sched.tue": "T3", "sched.wed": "T4", "sched.thu": "T5", "sched.fri": "T6", "sched.sat": "T7", "sched.sun": "CN",
+  "sched.everyDay": "Mỗi ngày", "sched.weekdays": "Ngày thường", "sched.weekends": "Cuối tuần",
+  "sched.overnight": "Qua đêm", "sched.delete": "Xóa", "sched.deleteConfirm": "Xác nhận xóa lịch này?",
+  "sched.tab": "Lịch hẹn",
+
+  "webhook.title": "Webhook", "webhook.url": "URL webhook",
+  "webhook.placeholder": "https://hooks.slack.com/services/...",
+  "webhook.help": "Gửi cảnh báo nghiêm trọng/cao đến URL này qua POST.",
+  "webhook.test": "Kiểm tra", "webhook.testing": "Đang gửi...",
+  "webhook.ok": "Webhook phản hồi thành công (HTTP {code})",
+  "webhook.fail": "Webhook thất bại: {error}",
+
+  "update.available": "Phiên bản {version} đã sẵn sàng", "update.install": "Cập nhật ngay", "update.later": "Để sau",
+  "update.downloading": "Đang tải...", "update.restarting": "Đang khởi động lại...",
+
+  "wizard.title": "Chào mừng đến LAN Manager Pro", "wizard.desc": "Hãy thiết lập giám sát mạng trong vài bước nhanh.",
+  "wizard.selectAdapter": "Chọn card mạng", "wizard.getStarted": "Bắt đầu", "wizard.skip": "Bỏ qua",
+  "wizard.scanTitle": "Khám phá mạng", "wizard.scanDesc": "Quét để tìm thiết bị trong mạng của bạn.",
+  "wizard.doneTitle": "Hoàn tất!", "wizard.doneDesc": "Bạn đã sẵn sàng. Khám phá các tính năng trong menu bên trái.",
+  "wizard.finish": "Bắt đầu sử dụng",
+
+  "set.minimizeToTray": "Thu nhỏ xuống khay hệ thống", "set.minimizeToTrayDesc": "Giữ ứng dụng chạy nền khi đóng cửa sổ.",
+
+  "dev.activity": "Hoạt động",
+  "dns.empty": "Chưa có dữ liệu DNS", "dns.emptyHint": "Dữ liệu sẽ xuất hiện khi thiết bị truy cập mạng (cần Npcap + Admin).",
+  "dns.apps": "Ứng dụng phát hiện", "dns.domains": "Tên miền khác",
+  "dns.domain": "Tên miền", "dns.hits": "Lượt", "dns.lastSeen": "Lần cuối",
 
   "wol.wake": "Đánh thức thiết bị",
   "wol.waking": "Đang gửi gói đánh thức…",

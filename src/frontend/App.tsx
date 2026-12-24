@@ -4,6 +4,8 @@ import { toast, Toaster } from "sonner";
 import { Empty, Panel } from "@/components/common";
 import { DeviceSheet } from "@/components/device-sheet";
 import { Header } from "@/components/header";
+import { UpdateBanner } from "@/components/update-banner";
+import { FirstRunWizard } from "@/components/wizard";
 import { Sidebar } from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,7 +60,10 @@ export default function App() {
 
   const View = VIEW[page];
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col">
+      {settings?.firstRun && <FirstRunWizard />}
+      <UpdateBanner />
+      <div className="flex flex-1 min-h-0">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header />
@@ -69,6 +74,7 @@ export default function App() {
         </main>
       </div>
       <DeviceSheet />
+      </div>
       <Toaster theme={theme} position="bottom-right" closeButton style={{
         fontFamily: "var(--font-sans)", "--normal-bg": "var(--popover)", "--normal-text": "var(--popover-foreground)", "--normal-border": "var(--border)",
       } as React.CSSProperties} />

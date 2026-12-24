@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use sqlx::SqlitePool;
 
 use crate::{
-    models::{Device, DeviceEvent, DeviceUpdate, LatencyPoint},
+    models::{Device, DeviceEvent, DeviceUpdate, LatencyPoint, TimelinePoint},
     utils::error::{AppError, AppResult},
 };
 
@@ -110,6 +110,20 @@ pub async fn latency(pool: &SqlitePool, id: i64, limit: i64) -> AppResult<Vec<La
             .await?;
     rows.reverse();
     Ok(rows)
+}
+
+pub async fn timeline(pool: &SqlitePool, since: i64, bucket_ms: i64) -> AppResult<Vec<TimelinePoint>> {
+    Ok(sqlx::query_as(
+        "SELECT (at / ?1) * ?1 AS at, COUNT(DISTINCT device_id) AS count
+         FROM device_observations
+         WHERE at >= ?2 AND kind IN ('online', 'first_seen')
+         GROUP BY at / ?1
+         ORDER BY at",
+    )
+    .bind(bucket_ms)
+    .bind(since)
+    .fetch_all(pool)
+    .await?)
 }
 
 /// Persists open ports and optional OS/hostname findings from an Nmap scan.

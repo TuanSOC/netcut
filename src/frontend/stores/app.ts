@@ -11,7 +11,7 @@ const LIVE_POINTS = 150;
 
 interface AppState {
   page: Page;
-  accessTab: "policies" | "cut" | "audit" | "router";
+  accessTab: "policies" | "cut" | "audit" | "router" | "schedules";
   ready: boolean;
   error: AppError | null;
   settings: Settings | null;
@@ -31,7 +31,7 @@ interface AppState {
   traffic: Record<string, TrafficSample[]>;
   selectedDevice: number | null;
   go(page: Page): void;
-  setAccessTab(tab: "policies" | "cut" | "audit" | "router"): void;
+  setAccessTab(tab: "policies" | "cut" | "audit" | "router" | "schedules"): void;
   openRouterConnect(): void;
   select(id: number | null): void;
   load(): Promise<void>;

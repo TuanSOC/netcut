@@ -4,7 +4,10 @@ pub mod access;
 pub mod alerts;
 pub mod cut;
 pub mod devices;
+pub mod dns;
 pub mod misc;
+pub mod schedules;
+pub mod traffic;
 
 use std::path::Path;
 
