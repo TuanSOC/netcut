@@ -53,11 +53,9 @@ pub async fn run_loop(core: Arc<Core>) {
 
         // Start newly active
         for (id, info) in &should_be_active {
-            if !active.contains_key(id) {
-                if info.action == "cut" {
-                    if let Err(e) = crate::services::cut::start(&core, &[info.device_id]).await {
-                        tracing::debug!(schedule = id, error = %e, "scheduled cut start failed");
-                    }
+            if !active.contains_key(id) && info.action == "cut" {
+                if let Err(e) = crate::services::cut::start(&core, &[info.device_id]).await {
+                    tracing::debug!(schedule = id, error = %e, "scheduled cut start failed");
                 }
             }
         }

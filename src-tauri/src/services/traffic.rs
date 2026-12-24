@@ -154,8 +154,8 @@ pub async fn device_traffic_loop(core: Arc<Core>) {
             core.sink.emit(AppEvent::DeviceTrafficUpdated);
         }
 
-        // Prune old data (keep 7 days).
-        let retention_ms = 7 * 24 * 3600 * 1000_i64;
+        // Prune old data past the configured retention.
+        let retention_ms = i64::from(core.settings().retention_days) * 86_400_000;
         let _ = database::traffic::prune(&core.pool, now - retention_ms).await;
     }
 }

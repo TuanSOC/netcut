@@ -196,7 +196,7 @@ fn unescape_xml(s: &str) -> String {
         .replace("&apos;", "'")
 }
 
-fn attr<'a>(tag: &'a str, key: &str) -> Option<String> {
+fn attr(tag: &str, key: &str) -> Option<String> {
     let needle = format!("{key}=\"");
     let start = tag.find(&needle)? + needle.len();
     let rest = &tag[start..];
@@ -267,7 +267,7 @@ pub fn parse_xml(xml: &str, device_id: i64, ip: String, profile: NmapProfile) ->
             os_matches.push(NmapOsMatch { name, accuracy });
         }
     }
-    os_matches.sort_by(|a, b| b.accuracy.cmp(&a.accuracy));
+    os_matches.sort_by_key(|a| std::cmp::Reverse(a.accuracy));
     os_matches.truncate(5);
 
     NmapResult {

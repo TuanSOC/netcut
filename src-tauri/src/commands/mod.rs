@@ -174,9 +174,9 @@ pub async fn export_data(app: AppHandle, core: S<'_>, kind: ExportKind) -> AppRe
 pub async fn get_network_timeline(core: S<'_>, range: String) -> AppResult<Vec<crate::models::TimelinePoint>> {
     let now = now_ms();
     let (since, bucket_ms) = match range.as_str() {
-        "7d" => (now - 7 * 24 * 3600_000, 3600_000_i64),
-        "30d" => (now - 30 * 24 * 3600_000, 24 * 3600_000_i64),
-        _ => (now - 24 * 3600_000, 3600_000_i64), // "24h" default
+        "7d" => (now - 7 * 24 * 3_600_000, 3_600_000_i64),
+        "30d" => (now - 30 * 24 * 3_600_000, 24 * 3_600_000_i64),
+        _ => (now - 24 * 3_600_000, 3_600_000_i64), // "24h" default
     };
     database::devices::timeline(&core.pool, since, bucket_ms).await
 }
