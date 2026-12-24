@@ -94,7 +94,7 @@ mod tests {
     #[tokio::test]
     async fn reused_ip_is_attributed_by_mac() {
         let pool = crate::database::memory().await;
-        let (gw, a, b) = ("DC:F8:B9:E6:85:7A", "02:11:22:33:44:01", "02:11:22:33:44:02");
+        let (gw, a, b) = ("02:11:22:33:44:00", "02:11:22:33:44:01", "02:11:22:33:44:02");
         device(&pool, 1, "192.168.1.1", gw, true, true).await;
         device(&pool, 2, "192.168.1.24", a, false, false).await;
         device(&pool, 3, "192.168.1.24", b, true, false).await;

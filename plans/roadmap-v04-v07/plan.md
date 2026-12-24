@@ -3,7 +3,7 @@ title: LAN Manager Pro v0.4-v0.7 Roadmap
 description: >-
   Full implementation roadmap from v0.4 (WoL, finalize) through v0.7 (installer,
   tray, release) — 4 releases, 10 phases
-status: pending
+status: completed
 priority: P2
 branch: main
 tags: []
@@ -39,14 +39,14 @@ LAN Manager Pro roadmap covering 4 releases (v0.4 → v0.7), 10 implementation p
 |-------|------|--------|
 | 1 | [v0.4 WoL](./phase-01-v0-4-wol.md) | Completed |
 | 2 | [v0.4 Finalize](./phase-02-v0-4-finalize.md) | Completed |
-| 3 | [v0.5 Topology](./phase-03-v0-5-topology.md) | Pending |
-| 4 | [v0.5 Per-Device Traffic](./phase-04-v0-5-per-device-traffic.md) | Pending |
-| 5 | [v0.5 Timeline & Notifications](./phase-05-v0-5-timeline-notifications.md) | Pending |
-| 6 | [v0.6 Scheduled Actions](./phase-06-v0-6-scheduled-actions.md) | Pending |
-| 7 | [v0.6 Auto-Categorize & Webhooks](./phase-07-v0-6-auto-categorize-webhooks.md) | Pending |
-| 8 | [v0.7 Installer & Auto-Update](./phase-08-v0-7-installer-auto-update.md) | Pending |
-| 9 | [v0.7 System Tray & Wizard](./phase-09-v0-7-system-tray-wizard.md) | Pending |
-| 10 | [v0.7 README & Release](./phase-10-v0-7-readme-release.md) | Pending |
+| 3 | [v0.5 Topology](./phase-03-v0-5-topology.md) | Completed |
+| 4 | [v0.5 Per-Device Traffic](./phase-04-v0-5-per-device-traffic.md) | Completed |
+| 5 | [v0.5 Timeline & Notifications](./phase-05-v0-5-timeline-notifications.md) | Completed |
+| 6 | [v0.6 Scheduled Actions](./phase-06-v0-6-scheduled-actions.md) | Completed |
+| 7 | [v0.6 Auto-Categorize & Webhooks](./phase-07-v0-6-auto-categorize-webhooks.md) | Completed |
+| 8 | [v0.7 Installer & Auto-Update](./phase-08-v0-7-installer-auto-update.md) | Completed |
+| 9 | [v0.7 System Tray & Wizard](./phase-09-v0-7-system-tray-wizard.md) | Completed |
+| 10 | [v0.7 README & Release](./phase-10-v0-7-readme-release.md) | Completed |
 
 ## Dependencies
 

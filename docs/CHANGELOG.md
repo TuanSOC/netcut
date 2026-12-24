@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.7.0
+
+Visibility, automation, and the first public release.
+
+### Added
+
+- **Interactive topology** — force-directed graph on a canvas: drag nodes, zoom and pan, pulsing rings for cut/blocked devices. Replaces the static card layout.
+- **Per-device traffic** — byte counters polled from the router API (MikroTik/OpenWrt/UniFi), with a top-talkers list.
+- **Network timeline** — area chart of online device count over 24h/7d/30d.
+- **Windows notifications** — toasts for critical and high-severity alerts, with a toggle in Settings.
+- **Scheduled actions** — weekly time windows that cut or block a device automatically; handles same-day, overnight, and all-day spans.
+- **Auto-categorize** — new devices get a category from their vendor OUI; a user-set category is never overwritten.
+- **Webhooks** — fire-and-forget POST to a configured URL on critical/high alerts.
+- **Device activity** — the apps and domains each device looks up, captured from plain DNS via Npcap and attributed by source MAC.
+- **System tray** — minimize to tray with background monitoring and a "Scan Now" item.
+- **Auto-update** — checks GitHub Releases and installs signed updates.
+- **First-run wizard** — adapter selection and an initial scan.
+
+### Changed
+
+- History retention now also prunes per-device traffic and DNS activity.
+
 ## 0.4.0
 
 Three new capabilities: network disruption, deep scanning, and remote power-on.
